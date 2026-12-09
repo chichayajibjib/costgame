@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เกมร้านกล้วยทอด คิดต้นทุนให้เป็น</title>
+<title>เกมร้านน้ำยาสมุนไพร คิดต้นทุนให้เป็น</title>
 <meta name="theme-color" content="#f6c945">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ร้านกล้วยทอด">
+<meta name="apple-mobile-web-app-title" content="ร้านน้ำยาสมุนไพร">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -86,35 +86,35 @@ summary{cursor:pointer;font-family:Mitr,sans-serif;font-size:20px;min-height:44p
 </head>
 <body>
 <div class="top">
-  <h1>เกมร้านกล้วยทอด คิดต้นทุนให้เป็น</h1>
+  <h1>เกมร้านน้ำยาสมุนไพร คิดต้นทุนให้เป็น</h1>
   <ol class="steps" id="steps"></ol>
 </div>
-<div class="scene"><svg id="stall" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice" role="img" aria-label="แผงขายกล้วยทอด"></svg></div>
+<div class="scene"><svg id="stall" viewBox="0 0 800 260" preserveAspectRatio="xMidYMax slice" role="img" aria-label="แผงขายน้ำยาล้างจานสมุนไพร"></svg></div>
 <main><div class="card" id="stage" aria-live="polite"></div></main>
 <script>
 try{ speechSynthesis.getVoices(); }catch(_){}
 {
-const FIX = 70, VAR = 11;
+const FIX = 70, VAR = 15;
 const ITEMS = [
-  {n:'ค่าเช่าแผงในตลาด', v:'วันละ 40 บาท', t:'F', why:'ขายได้ 10 ถุงหรือ 100 ถุง ก็จ่ายค่าเช่า 40 บาทเท่าเดิม'},
-  {n:'กล้วยน้ำว้า', v:'ถุงละ 5 บาท', t:'V', why:'ทำกล้วยทอดมากถุง ก็ต้องซื้อกล้วยมากขึ้น'},
-  {n:'ค่ารถไป-กลับตลาด', v:'วันละ 30 บาท', t:'F', why:'จะขนกล้วยทอดไปกี่ถุง ค่ารถก็เท่าเดิม'},
-  {n:'แป้ง น้ำตาล มะพร้าว', v:'ถุงละ 3 บาท', t:'V', why:'ยิ่งทำมาก ยิ่งใช้แป้งและน้ำตาลมาก'},
-  {n:'น้ำมันทอด', v:'ถุงละ 2 บาท', t:'V', why:'ทอดมาก ก็ใช้น้ำมันมาก'},
-  {n:'ถุงกระดาษใส่ขนม', v:'ถุงละ 1 บาท', t:'V', why:'ขายกี่ถุง ก็ใช้ถุงกระดาษเท่านั้น'}
+  {n:'ค่าเช่าแผงที่ตลาดนัด', v:'วันละ 40 บาท', t:'F', why:'ขายได้ 5 ขวดหรือ 50 ขวด ก็จ่ายค่าเช่า 40 บาทเท่าเดิม'},
+  {n:'หัวเชื้อน้ำยาล้างจาน', v:'ขวดละ 8 บาท', t:'V', why:'ทำน้ำยามากขวด ก็ต้องใช้หัวเชื้อมากขึ้น'},
+  {n:'ค่ารถไป-กลับตลาดนัด', v:'วันละ 30 บาท', t:'F', why:'จะขนน้ำยาไปกี่ขวด ค่ารถก็เท่าเดิม'},
+  {n:'มะกรูด ใบเตย สมุนไพร', v:'ขวดละ 2 บาท', t:'V', why:'ยิ่งทำมาก ยิ่งใช้สมุนไพรมาก'},
+  {n:'ขวดพลาสติกพร้อมฝา', v:'ขวดละ 4 บาท', t:'V', why:'ทำกี่ขวด ก็ต้องซื้อขวดเท่านั้น'},
+  {n:'ฉลากบอกส่วนผสมและวิธีใช้', v:'ขวดละ 1 บาท', t:'V', why:'ติดฉลากทุกขวด ทำมากก็ใช้ฉลากมาก'}
 ];
 const QS = [
-  {q:'กล้วยทอด 1 ถุง ใช้ของรวมกี่บาท', calc:'กล้วย 5 + แป้ง 3 + น้ำมัน 2 + ถุง 1', o:[9,11,13], a:11, unit:'บาท', ok:'ถูกต้อง ต้นทุนผันแปร ถุงละ 11 บาท'},
-  {q:'วันนี้ทำ 50 ถุง ต้นทุนทั้งวันเท่าไร', calc:'ต้นทุนคงที่ 70 + (11 × 50)', o:[550,620,700], a:620, unit:'บาท', ok:'ถูกต้อง 70 + 550 = 620 บาท อย่าลืมค่าเช่ากับค่ารถด้วยนะ'},
-  {q:'เฉลี่ยแล้ว ต้นทุนถุงละกี่บาท', calc:'620 ÷ 50 ถุง', o:[11,12.4,15], a:12.4, unit:'บาท', ok:'ถูกต้อง ถุงละ 12.40 บาท ถ้าขายถูกกว่านี้จะขาดทุน'}
+  {q:'น้ำยาล้างจาน 1 ขวด ใช้ของรวมกี่บาท', calc:'หัวเชื้อ 8 + สมุนไพร 2 + ขวด 4 + ฉลาก 1', o:[12,15,18], a:15, unit:'บาท', ok:'ถูกต้อง ต้นทุนผันแปร ขวดละ 15 บาท'},
+  {q:'วันนี้ทำ 35 ขวด ต้นทุนทั้งวันเท่าไร', calc:'ต้นทุนคงที่ 70 + (15 × 35)', o:[525,595,665], a:595, unit:'บาท', ok:'ถูกต้อง 70 + 525 = 595 บาท อย่าลืมค่าเช่ากับค่ารถด้วยนะ'},
+  {q:'เฉลี่ยแล้ว ต้นทุนขวดละกี่บาท', calc:'595 ÷ 35 ขวด', o:[15,17,20], a:17, unit:'บาท', ok:'ถูกต้อง ขวดละ 17 บาท ถ้าขายถูกกว่านี้จะขาดทุน'}
 ];
 const DAYS = [
-  {name:'วันที่ 1 ตลาดเช้าวันธรรมดา', ev:'วันนี้คนมาตลาดตามปกติ', k:1, icon:'sun'},
+  {name:'วันที่ 1 ตลาดนัดวันธรรมดา', ev:'วันนี้คนมาตลาดนัดตามปกติ', k:1, icon:'sun'},
   {name:'วันที่ 2 ฝนตกทั้งเช้า', ev:'ฝนตก คนออกมาตลาดน้อยกว่าปกติ', k:.6, icon:'rain'},
-  {name:'วันที่ 3 มีงานวัดใกล้ตลาด', ev:'มีงานวัด คนมามากกว่าปกติ', k:1.5, icon:'flag'}
+  {name:'วันที่ 3 งานแสดงสินค้าชุมชน', ev:'อบต. จัดงานสินค้าชุมชน คนมามาก และสนใจของสมุนไพร', k:1.5, icon:'flag'}
 ];
-const BASE = {15:80, 20:55, 25:30};
-const PRICES = [15,20,25], QTYS = [30,50,70];
+const BASE = {25:50, 30:35, 35:20};
+const PRICES = [25,30,35], QTYS = [20,35,50];
 const STEPNAMES = ['เริ่ม','แยกต้นทุน','คิดต้นทุน','เปิดร้านขาย','สรุป'];
 let S;
 const fresh = () => ({step:0, i:0, ans:null, bins:{F:[],V:[]}, score:0, day:0, price:null, qty:null, res:null, log:[]});
@@ -129,11 +129,11 @@ function stall(){
   const total = S.log.reduce((a,d)=>a+d.profit,0);
   const show = Math.min(Math.round(bags/5),14);
   let tray = '';
-  for(let k=0;k<show;k++){const x=280+(k%7)*26, y=150-Math.floor(k/7)*26; tray += `<use href="#bag" x="${x}" y="${y}"/>`;}
+  for(let k=0;k<show;k++){const x=280+(k%7)*26, y=141-Math.floor(k/7)*38; tray += `<use href="#bag" x="${x}" y="${y}"/>`;}
   const coins = Math.max(0,Math.min(Math.round(total/120),10));
   let cj=''; for(let k=0;k<coins;k++) cj += `<ellipse class="coin" cx="${662+(k%3)*12}" cy="${206-k*6}" rx="14" ry="5" fill="#f5c400" stroke="#a87b00" stroke-width="2"/>`;
   s.innerHTML = `<defs>
-   <g id="bag"><path d="M0 0h24l-3 26H3z" fill="#e9d2a4" stroke="#8a6a3a" stroke-width="2"/><ellipse cx="12" cy="-2" rx="11" ry="7" fill="#d88a1c"/><ellipse cx="9" cy="-4" rx="4" ry="2" fill="#f3b54a"/></g>
+   <g id="bag"><rect x="9" y="-12" width="6" height="5" rx="1" fill="#1f7a3a"/><path d="M8 -7h8l4 6v26q0 2 -2 2h-12q-2 0 -2 -2v-26z" fill="#c9e86a" stroke="#4c7a1a" stroke-width="1.5"/><rect x="5" y="5" width="14" height="10" rx="1.5" fill="#fff"/><circle cx="12" cy="10" r="3" fill="#2e8b3a"/></g>
    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc46b"/><stop offset="1" stop-color="#4c9a45"/></linearGradient></defs>
    <rect y="215" width="800" height="45" fill="url(#gr)"/>
    <path d="M0 215 Q120 170 240 215 Z" fill="#5aa652" opacity=".7"/>
@@ -146,7 +146,7 @@ function stall(){
    <rect x="270" y="168" width="280" height="12" rx="4" fill="#3a3a3a"/>
    ${tray}</g>
    <g transform="translate(470 108)"><rect width="104" height="66" rx="10" fill="#fff" stroke="#2b1d0e" stroke-width="3"/>
-   <text x="52" y="26" text-anchor="middle" font-family="Mitr,sans-serif" font-size="17" fill="#2b1d0e">ถุงละ</text>
+   <text x="52" y="26" text-anchor="middle" font-family="Mitr,sans-serif" font-size="17" fill="#2b1d0e">ขวดละ</text>
    <text x="52" y="56" text-anchor="middle" font-family="Mitr,sans-serif" font-size="28" fill="#c62d1f">${price} ฿</text></g>
    <g><circle cx="160" cy="138" r="22" fill="#8a5a3a"/><path d="M140 128 q20 -30 42 0" fill="#e8e8e8"/>
    <path d="M128 215 q0 -55 32 -55 q32 0 32 55z" fill="#c43c6a"/><rect x="138" y="168" width="44" height="40" rx="6" fill="#fff4c4"/>
@@ -165,10 +165,10 @@ function view(){
   if(R.on && R.phase!=='game'){ rview(); return; }
   const c = $('stage');
   if(S.step===0){
-    c.innerHTML = `<h2>ช่วยป้าศรีเปิดร้านกล้วยทอด</h2>
-    <p>ป้าศรีอยากหารายได้เสริม จึงจะทอดกล้วยขายที่ตลาดใกล้บ้าน แต่ยังไม่แน่ใจว่าขายแล้วจะได้กำไรจริงไหม</p>
+    c.innerHTML = `<h2>ช่วยป้าศรีเปิดร้านน้ำยาล้างจานสมุนไพร</h2>
+    <p>ป้าศรีไปอบรมกับกลุ่มผู้สูงอายุ ได้เรียนทำน้ำยาล้างจานจากมะกรูดและสมุนไพร สะอาด ปลอดภัย ใช้เองที่บ้านก็ดี อยากลองทำขายที่ตลาดนัด แต่ยังไม่แน่ใจว่าขายแล้วจะได้กำไรจริงไหม</p>
     <p>เกมนี้มี 3 ขั้น เล่นช้า ๆ ได้ ไม่มีจับเวลา</p>
-    <ul class="learn"><li>แยกว่าค่าใช้จ่ายไหน "จ่ายเท่าเดิม" ค่าไหน "ขายมากจ่ายมาก"</li><li>คิดว่ากล้วยทอด 1 ถุง มีต้นทุนเท่าไร</li><li>ตั้งราคาและเลือกจำนวนที่จะทำ แล้วเปิดร้านขาย 3 วัน</li></ul>
+    <ul class="learn"><li>แยกว่าค่าใช้จ่ายไหน "จ่ายเท่าเดิม" ค่าไหน "ขายมากจ่ายมาก"</li><li>คิดว่าน้ำยา 1 ขวด มีต้นทุนเท่าไร</li><li>ตั้งราคาและเลือกจำนวนที่จะทำ แล้วเปิดร้านขาย 3 วัน</li></ul>
     <div class="row"><button class="go" data-a="start">เริ่มเล่น</button>${sayBtn}</div>`;
   }
   else if(S.step===1){
@@ -189,7 +189,7 @@ function view(){
     const right = S.ans===q.a;
     const fb = S.ans===null ? '' : `<div class="fb ${right?'ok':'no'} pop">${right?q.ok:'ลองคิดใหม่อีกครั้งนะ ค่อย ๆ บวกทีละตัว'}</div>`;
     const nx = right ? `<div class="row"><button class="go" data-a="next2">${S.i<QS.length-1?'ข้อต่อไป':'ไปเปิดร้านขาย'}</button></div>` : '';
-    const tip = S.i===2 && right ? `<p class="fb ok">ข้อคิด ถ้าทำ 70 ถุง ต้นทุนเฉลี่ยจะเหลือถุงละ ${(FIX/70+VAR).toFixed(2)} บาท เพราะค่าเช่ากับค่ารถถูกแบ่งไปหลายถุงขึ้น แต่ต้องขายให้หมดด้วยนะ</p>` : '';
+    const tip = S.i===2 && right ? `<p class="fb ok">ข้อคิด ถ้าทำ 50 ขวด ต้นทุนเฉลี่ยจะเหลือขวดละ ${(FIX/50+VAR).toFixed(2)} บาท เพราะค่าเช่ากับค่ารถถูกแบ่งไปหลายขวดขึ้น แต่ต้องขายให้ได้ด้วยนะ</p>` : '';
     c.innerHTML = `<p>ข้อ ${S.i+1} จาก ${QS.length}</p><h2>${q.q}</h2>
     <div class="calc">${q.calc} = ?</div>
     <div class="opts">${q.o.map(v=>`<button data-a="q" data-v="${v}" class="${S.ans===v?'pick':''}" ${right?'disabled':''}>${v.toLocaleString('th-TH',{minimumFractionDigits:v%1?2:0})} ${q.unit}</button>`).join('')}</div>
@@ -200,21 +200,21 @@ function view(){
     if(!S.res){
       const cost = S.qty ? FIX + VAR*S.qty : null;
       const be = (cost && S.price) ? Math.ceil(cost/S.price) : null;
-      const plan = cost ? `<div class="plan">ต้นทุนวันนี้ = 70 + (11 × ${S.qty}) = <b>${baht(cost)}</b>${be?`<br>ต้องขายให้ได้อย่างน้อย <b>${be} ถุง</b> จึงจะไม่ขาดทุน${be>S.qty?' <b class="neg">ซึ่งทำไว้ไม่พอ ขายหมดก็ยังขาดทุน</b>':''}`:''}</div>` : '';
+      const plan = cost ? `<div class="plan">ต้นทุนวันนี้ = 70 + (15 × ${S.qty}) = <b>${baht(cost)}</b>${be?`<br>ต้องขายให้ได้อย่างน้อย <b>${be} ขวด</b> จึงจะไม่ขาดทุน${be>S.qty?' <b class="neg">ซึ่งทำไว้ไม่พอ ขายหมดก็ยังขาดทุน</b>':''}`:''}</div>` : '';
       c.innerHTML = `<h2>${d.name}</h2>
-      <div class="event">${icon(d.icon)}<div>${d.ev}<br><small>วันปกติ ถ้าขายถุงละ 15 บาท จะมีคนซื้อราว 80 ถุง ถุงละ 20 บาท ราว 55 ถุง ถุงละ 25 บาท ราว 30 ถุง</small></div></div>
-      <div class="grp"><h3>1. ขายถุงละกี่บาท</h3><div class="opts">${PRICES.map(p=>`<button data-a="price" data-v="${p}" class="${S.price===p?'pick':''}">${p} บาท</button>`).join('')}</div></div>
-      <div class="grp"><h3>2. วันนี้จะทำกี่ถุง</h3><div class="opts">${QTYS.map(q=>`<button data-a="qty" data-v="${q}" class="${S.qty===q?'pick':''}">${q} ถุง</button>`).join('')}</div></div>
+      <div class="event">${icon(d.icon)}<div>${d.ev}<br><small>วันปกติ ถ้าขายขวดละ 25 บาท จะมีคนซื้อราว 50 ขวด ขวดละ 30 บาท ราว 35 ขวด ขวดละ 35 บาท ราว 20 ขวด</small></div></div>
+      <div class="grp"><h3>1. ขายขวดละกี่บาท</h3><div class="opts">${PRICES.map(p=>`<button data-a="price" data-v="${p}" class="${S.price===p?'pick':''}">${p} บาท</button>`).join('')}</div></div>
+      <div class="grp"><h3>2. วันนี้จะทำกี่ขวด</h3><div class="opts">${QTYS.map(q=>`<button data-a="qty" data-v="${q}" class="${S.qty===q?'pick':''}">${q} ขวด</button>`).join('')}</div></div>
       ${plan}
       <div class="row"><button class="go" data-a="sell" ${S.price&&S.qty?'':'disabled'}>เปิดร้านขาย</button>${sayBtn}</div>`;
     } else {
       const r = S.res, mx = Math.max(r.rev,r.cost,1);
       let lesson;
-      if(r.left>0) lesson = `เหลือกล้วยทอด ${r.left} ถุง ขายไม่ออก เสียต้นทุนไป ${baht(r.left*VAR)} ครั้งหน้าลองทำให้พอดีกับคนซื้อ`;
-      else if(r.demand>r.sold) lesson = `ขายหมดเกลี้ยง แต่ยังมีคนอยากซื้ออีกราว ${r.demand-r.sold} ถุง ถ้าทำมากกว่านี้อาจได้กำไรเพิ่ม`;
+      if(r.left>0) lesson = `เหลือน้ำยา ${r.left} ขวด ยังเก็บไว้ขายวันหลังได้ แต่เงินทุน ${baht(r.left*VAR)} จมอยู่ในของที่ยังขายไม่ออก วันนี้จึงยังไม่ได้เงินส่วนนี้คืน ครั้งหน้าลองทำให้พอดีกับคนซื้อ`;
+      else if(r.demand>r.sold) lesson = `ขายหมดเกลี้ยง แต่ยังมีคนอยากซื้ออีกราว ${r.demand-r.sold} ขวด ถ้าทำมากกว่านี้อาจได้กำไรเพิ่ม`;
       else lesson = `ทำมาพอดีกับคนซื้อ เก่งมาก`;
       c.innerHTML = `<h2>ผลการขาย ${d.name}</h2>
-      <div class="figs"><div class="fig"><small>ขายได้</small><div class="num">${r.sold} ถุง</div></div>
+      <div class="figs"><div class="fig"><small>ขายได้</small><div class="num">${r.sold} ขวด</div></div>
       <div class="fig"><small>รายได้ (ราคา × จำนวนที่ขายได้)</small><div class="num">${baht(r.rev)}</div></div>
       <div class="fig"><small>ต้นทุนทั้งวัน</small><div class="num">${baht(r.cost)}</div></div>
       <div class="fig"><small>${r.profit>=0?'กำไร':'ผลวันนี้'}</small><div class="num ${r.profit>=0?'pos':'neg'}">${money(r.profit)}</div></div></div>
@@ -234,15 +234,16 @@ function view(){
     </tbody></table></div>
     <h3>สิ่งที่ได้เรียนรู้</h3>
     <ul class="learn"><li><b>ต้นทุนคงที่</b> เช่น ค่าเช่าแผง ค่ารถ ต้องจ่ายเท่าเดิม ขายได้หรือไม่ได้ก็ต้องจ่าย</li>
-    <li><b>ต้นทุนผันแปร</b> เช่น กล้วย แป้ง น้ำมัน ถุง ยิ่งทำมากยิ่งจ่ายมาก</li>
+    <li><b>ต้นทุนผันแปร</b> เช่น หัวเชื้อ สมุนไพร ขวด ฉลาก ยิ่งทำมากยิ่งจ่ายมาก</li>
     <li><b>กำไร = รายได้ − ต้นทุนทั้งหมด</b> ต้องนับทั้งต้นทุนคงที่และผันแปร</li>
-    <li><b>ราคาถูกเกินไป</b> ขายได้มากแต่กำไรต่อถุงน้อย <b>ราคาแพงเกินไป</b> คนซื้อน้อย</li>
-    <li><b>ทำของมากเกินคนซื้อ</b> ของเหลือคือเงินที่เสียไป ดูฟ้าดูงานในตลาดก่อนตัดสินใจ</li></ul>
+    <li><b>ราคาถูกเกินไป</b> ขายได้มากแต่กำไรต่อขวดน้อย <b>ราคาแพงเกินไป</b> คนซื้อน้อย</li>
+    <li><b>ทำของมากเกินคนซื้อ</b> เงินจะจมอยู่ในของที่ยังขายไม่ได้ ดูฟ้าดูงานในตลาดก่อนตัดสินใจ</li>
+    <li><b>ของดีมีคุณภาพ</b> สะอาด ปลอดภัย ติดฉลากชัดเจน คนซื้อมั่นใจ ขายได้ราคาดีขึ้น</li></ul>
     <div class="row">${R.on ? '<button class="go" data-a="topost">ไปตอบคำถามหลังเล่น</button>' : '<button class="go" data-a="again">เล่นอีกครั้ง</button>'}${sayBtn}</div>
     <details><summary>สำหรับวิทยากรและผู้จัดกิจกรรม</summary>
-    <p>ตัวเลขในเกม: ต้นทุนคงที่วันละ 70 บาท ต้นทุนผันแปรถุงละ 11 บาท ความต้องการซื้อวันปกติ 80 / 55 / 30 ถุง ที่ราคา 15 / 20 / 25 บาท วันฝนตกคูณ 0.6 วันงานวัดคูณ 1.5</p>
-    <p>คำถามชวนคุย</p><ul class="learn"><li>ในอาชีพของท่าน ต้นทุนคงที่และต้นทุนผันแปรมีอะไรบ้าง</li><li>ท่านเคยตั้งราคาโดยคิดค่าแรงและค่าเช่าด้วยหรือไม่</li><li>ถ้าขายถุงละ 15 บาท ต้องขายกี่ถุงจึงจะคุ้มทุน (70 ÷ (15 − 11) ≈ 18 ถุง)</li><li>มีวิธีใดลดของเหลือ เช่น รับสั่งล่วงหน้า ทำเป็นรอบ</li></ul>
-    <p class="note">เกมนี้ยังไม่นับค่าแรงของผู้ขาย ใช้ชวนคุยต่อได้ว่าค่าแรงตัวเองควรนับเป็นต้นทุนหรือไม่</p></details>`;
+    <p>ตัวเลขในเกม: ต้นทุนคงที่วันละ 70 บาท ต้นทุนผันแปรขวดละ 15 บาท ความต้องการซื้อวันปกติ 50 / 35 / 20 ขวด ที่ราคา 25 / 30 / 35 บาท วันฝนตกคูณ 0.6 วันงานสินค้าชุมชนคูณ 1.5</p>
+    <p>คำถามชวนคุย</p><ul class="learn"><li>ในอาชีพของท่าน ต้นทุนคงที่และต้นทุนผันแปรมีอะไรบ้าง</li><li>ท่านเคยตั้งราคาโดยคิดค่าแรงและค่าเช่าด้วยหรือไม่</li><li>ถ้าขายขวดละ 25 บาท ต้องขายกี่ขวดจึงจะคุ้มทุน (70 ÷ (25 − 15) = 7 ขวด)</li><li>หม้อ ถังกวน กรวย ที่ซื้อครั้งเดียวใช้ได้นาน ควรคิดเป็นต้นทุนอย่างไร</li><li>ทำอย่างไรให้คนซื้อมั่นใจในคุณภาพ เช่น ฉลาก วันผลิต ส่วนผสม การขอ อย. หรือ มผช.</li><li>มีวิธีใดลดของค้าง เช่น รับสั่งล่วงหน้า ขายในกลุ่มไลน์ ทำขวดเล็กให้ลองใช้</li></ul>
+    <p class="note">เกมนี้ยังไม่นับค่าแรงของผู้ผลิต ใช้ชวนคุยต่อได้ว่าค่าแรงตัวเองควรนับเป็นต้นทุนหรือไม่</p></details>`;
   }
   steps(); stall();
 }

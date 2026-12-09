@@ -1,5 +1,5 @@
 /**
- * รับข้อมูลจากเกมร้านกล้วยทอด แล้วบันทึกลง Google Sheet
+ * รับข้อมูลจากเกมร้านน้ำยาสมุนไพร แล้วบันทึกลง Google Sheet
  * 1 แถว = ผู้เล่น 1 ครั้ง (อัปเดตแถวเดิมตาม session_id เมื่อผู้เล่นทำแต่ละขั้นเสร็จ)
  */
 const SHEET_NAME = 'data';
@@ -39,5 +39,5 @@ function doPost(e) {
 }
 
 function doGet() {
-  return ContentService.createTextOutput('เกมร้านกล้วยทอด: ระบบรับข้อมูลพร้อมใช้งาน');
+  return ContentService.createTextOutput('เกมร้านน้ำยาสมุนไพร: ระบบรับข้อมูลพร้อมใช้งาน');
 }
