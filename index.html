@@ -41,6 +41,9 @@ button:focus-visible{outline:4px solid var(--leaf);outline-offset:3px}
 button.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
 button.go:hover{background:light-dark(#176230,#3aa95a)}
 button.pick{border-color:var(--leaf);background:var(--leafbg)}
+.fld{display:block;margin:14px 0;font-family:Mitr,sans-serif}.fld small{font-family:Sarabun,sans-serif;color:var(--soft)}
+.fld input{display:block;width:100%;max-width:420px;font-size:24px;min-height:60px;padding:8px 14px;margin-top:6px;border:3px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink)}
+.opts.faces{grid-template-columns:repeat(auto-fit,minmax(5.5em,1fr))}.faces button{font-size:18px;padding:8px}.faces span{display:block;font-size:34px;line-height:1.1}
 button[disabled]{opacity:.45;cursor:default}
 .row{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}
 .row>button{flex:1 1 220px}
@@ -159,6 +162,7 @@ function steps(){
 const sayBtn = ('speechSynthesis' in window) ? `<button class="say" data-a="say">ฟังเสียงอ่าน</button>` : '';
 
 function view(){
+  if(R.on && R.phase!=='game'){ rview(); return; }
   const c = $('stage');
   if(S.step===0){
     c.innerHTML = `<h2>ช่วยป้าศรีเปิดร้านกล้วยทอด</h2>
@@ -234,7 +238,7 @@ function view(){
     <li><b>กำไร = รายได้ − ต้นทุนทั้งหมด</b> ต้องนับทั้งต้นทุนคงที่และผันแปร</li>
     <li><b>ราคาถูกเกินไป</b> ขายได้มากแต่กำไรต่อถุงน้อย <b>ราคาแพงเกินไป</b> คนซื้อน้อย</li>
     <li><b>ทำของมากเกินคนซื้อ</b> ของเหลือคือเงินที่เสียไป ดูฟ้าดูงานในตลาดก่อนตัดสินใจ</li></ul>
-    <div class="row"><button class="go" data-a="again">เล่นอีกครั้ง</button>${sayBtn}</div>
+    <div class="row">${R.on ? '<button class="go" data-a="topost">ไปตอบคำถามหลังเล่น</button>' : '<button class="go" data-a="again">เล่นอีกครั้ง</button>'}${sayBtn}</div>
     <details><summary>สำหรับวิทยากรและผู้จัดกิจกรรม</summary>
     <p>ตัวเลขในเกม: ต้นทุนคงที่วันละ 70 บาท ต้นทุนผันแปรถุงละ 11 บาท ความต้องการซื้อวันปกติ 80 / 55 / 30 ถุง ที่ราคา 15 / 20 / 25 บาท วันฝนตกคูณ 0.6 วันงานวัดคูณ 1.5</p>
     <p>คำถามชวนคุย</p><ul class="learn"><li>ในอาชีพของท่าน ต้นทุนคงที่และต้นทุนผันแปรมีอะไรบ้าง</li><li>ท่านเคยตั้งราคาโดยคิดค่าแรงและค่าเช่าด้วยหรือไม่</li><li>ถ้าขายถุงละ 15 บาท ต้องขายกี่ถุงจึงจะคุ้มทุน (70 ÷ (15 − 11) ≈ 18 ถุง)</li><li>มีวิธีใดลดของเหลือ เช่น รับสั่งล่วงหน้า ทำเป็นรอบ</li></ul>
@@ -243,6 +247,154 @@ function view(){
   steps(); stall();
 }
 
+// ===== ส่วนเก็บข้อมูลวิจัย =====
+// ใส่ลิงก์ Web app ของ Google Apps Script ที่นี่ (ลงท้ายด้วย /exec)
+const SHEET_URL = '';
+const QKEY = 'cg_queue_v1';
+const TEST = [
+  {q:'ร้านน้ำเต้าหู้ จ่ายค่าเช่าที่ วันละ 50 บาท ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนคงที่'},
+  {q:'ถั่วเหลืองที่ใช้ทำน้ำเต้าหู้ ยิ่งขายมากยิ่งต้องซื้อมาก ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนผันแปร'},
+  {q:'น้ำเต้าหู้ 1 แก้ว ใช้ถั่ว 4 บาท น้ำตาล 1 บาท แก้ว 2 บาท รวมแก้วละกี่บาท', o:['5 บาท','7 บาท','9 บาท'], a:'7 บาท'},
+  {q:'ขายแก้วละ 15 บาท ขายได้ 20 แก้ว ค่าเช่าที่ 50 บาท ของแก้วละ 7 บาท วันนี้ได้กำไรเท่าไร', o:['110 บาท','160 บาท','250 บาท'], a:'110 บาท'},
+  {q:'ค่าเช่าที่วันละ 50 บาท ขายแก้วละ 15 บาท ของแก้วละ 7 บาท ต้องขายอย่างน้อยกี่แก้วจึงจะไม่ขาดทุน', o:['4 แก้ว','7 แก้ว','10 แก้ว'], a:'7 แก้ว'}
+];
+const PROFILE = [
+  {k:'age', q:'อายุ', o:['ต่ำกว่า 60 ปี','60–69 ปี','70–79 ปี','80 ปีขึ้นไป']},
+  {k:'sex', q:'เพศ', o:['ชาย','หญิง','ไม่ขอระบุ']},
+  {k:'edu', q:'การศึกษาสูงสุด', o:['ไม่ได้เรียน','ประถมศึกษา','มัธยมศึกษา','สูงกว่ามัธยม']},
+  {k:'trade', q:'เคยค้าขายหรือทำธุรกิจไหม', o:['กำลังค้าขายอยู่','เคยค้าขาย','ไม่เคย']}
+];
+const FEEL = [
+  {k:'feel_understand', q:'เล่นแล้ว เข้าใจเรื่องต้นทุนและกำไรมากขึ้นไหม'},
+  {k:'feel_fun', q:'เกมนี้สนุกไหม'},
+  {k:'feel_easy', q:'เกมนี้ใช้ง่ายไหม'}
+];
+const FACES = ['น้อยที่สุด','น้อย','ปานกลาง','มาก','มากที่สุด'];
+const now = () => new Date().toISOString();
+const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const freshR = () => ({on:true, phase:'consent', sid:sid(), t:{start:Date.now()}, p:{}, pi:0, pre:[], post:[], sort:[], calc:[0,0,0], say:0, feel:{}, consent:null});
+let R = freshR();
+
+function secs(a,b){ return (a&&b) ? Math.round((b-a)/1000) : ''; }
+function row(){
+  const r = {session_id:R.sid, saved_at:now(), started_at:new Date(R.t.start).toISOString(), phase:R.phase,
+    player_code:R.p.code||'', group:R.p.group||'', age:R.p.age||'', sex:R.p.sex||'', edu:R.p.edu||'', trade:R.p.trade||''};
+  const sc = arr => arr.length ? arr.filter((x,i)=>x===TEST[i].a).length : '';
+  r.pre_score = sc(R.pre);
+  TEST.forEach((_,i)=> r['pre_q'+(i+1)] = R.pre[i] ?? '');
+  r.sort_correct = R.sort.length ? R.sort.filter(x=>x).length : '';
+  r.sort_detail = R.sort.map(x=>x?1:0).join('');
+  r.calc_tries = R.calc.join(',');
+  r.calc_first_try = R.calc.filter(x=>x===1).length;
+  (S?.log||[]).forEach((d,i)=>{ const n='day'+(i+1); r[n+'_price']=d.price; r[n+'_qty']=d.qty; r[n+'_sold']=d.sold; r[n+'_left']=d.left; r[n+'_profit']=d.profit; });
+  for(let i=1;i<=3;i++) ['price','qty','sold','left','profit'].forEach(f=>{ if(!(('day'+i+'_'+f) in r)) r['day'+i+'_'+f]=''; });
+  r.total_profit = S?.log?.length ? S.log.reduce((a,d)=>a+d.profit,0) : '';
+  r.post_score = sc(R.post);
+  TEST.forEach((_,i)=> r['post_q'+(i+1)] = R.post[i] ?? '');
+  r.gain = (r.pre_score!==''&&r.post_score!=='') ? r.post_score - r.pre_score : '';
+  FEEL.forEach(f=> r[f.k] = R.feel[f.k] ?? '');
+  r.say_count = R.say;
+  r.time_pre_s = secs(R.t.pre, R.t.game);
+  r.time_game_s = secs(R.t.game, R.t.post);
+  r.time_post_s = secs(R.t.post, R.t.feel);
+  r.time_total_s = secs(R.t.start, R.t.end);
+  r.device = /Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/i.test(navigator.userAgent)?'iOS':'อื่น ๆ';
+  return r;
+}
+function loadQ(){ try{ return JSON.parse(localStorage.getItem(QKEY)||'{}'); }catch(_){ return {}; } }
+function saveQ(q){ try{ localStorage.setItem(QKEY, JSON.stringify(q)); }catch(_){} }
+function save(){
+  if(!R.on || R.consent!==true) return;
+  const q = loadQ(); q[R.sid] = row(); saveQ(q); flush();
+}
+let flushing = false;
+async function flush(){
+  if(!SHEET_URL || flushing || !navigator.onLine) return;
+  flushing = true;
+  const q = loadQ();
+  for(const k of Object.keys(q)){
+    const body = JSON.stringify(q[k]);
+    try{
+      await fetch(SHEET_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body});
+      const cur = loadQ(); if(cur[k] && JSON.stringify(cur[k])===body){ delete cur[k]; saveQ(cur); }
+    }catch(_){ break; }
+  }
+  flushing = false;
+}
+window.addEventListener('online', flush);
+setInterval(flush, 60000);
+
+function rview(){
+  const c = $('stage');
+  $('steps').innerHTML = '';
+  if(R.phase==='consent'){
+    c.innerHTML = `<h2>ก่อนเริ่มเล่น</h2>
+    <p>เกมนี้เป็นส่วนหนึ่งของงานวิจัย เรื่องการเรียนรู้เศรษฐศาสตร์ของผู้สูงอายุในชุมชน</p>
+    <ul class="learn"><li>ผู้วิจัยจะบันทึกคำตอบและผลการเล่นของท่าน เพื่อดูว่าเกมช่วยให้เข้าใจเรื่องต้นทุนได้หรือไม่</li>
+    <li><b>ไม่บันทึกชื่อจริง</b> ใช้เพียงรหัสผู้เล่น ข้อมูลจะนำเสนอในภาพรวมเท่านั้น</li>
+    <li>ใช้เวลาประมาณ 20–30 นาที หยุดเล่นได้ทุกเมื่อ ไม่มีผลเสียใด ๆ ต่อท่าน</li></ul>
+    <p>ท่านยินดีให้บันทึกข้อมูลการเล่นหรือไม่</p>
+    <div class="row"><button class="go" data-r="yes">ยินดี เริ่มเลย</button><button data-r="no">ไม่ยินดี ขอเล่นอย่างเดียว</button>${sayBtn}</div>`;
+  }
+  else if(R.phase==='profile'){
+    c.innerHTML = `<h2>ข้อมูลผู้เล่น</h2>
+    <label class="fld">รหัสผู้เล่น <small>(ผู้วิจัยจะบอกให้ เช่น P001)</small><input id="code" autocomplete="off" value="${R.p.code||''}"></label>
+    <label class="fld">ชุมชน / กลุ่ม <small>(ถ้ามี)</small><input id="grp" autocomplete="off" value="${R.p.group||''}"></label>
+    ${PROFILE.map(f=>`<div class="grp"><h3>${f.q}</h3><div class="opts">${f.o.map(o=>`<button data-r="pf" data-k="${f.k}" data-v="${o}" class="${R.p[f.k]===o?'pick':''}">${o}</button>`).join('')}</div></div>`).join('')}
+    <div class="row"><button class="go" data-r="profile_ok">ต่อไป</button>${sayBtn}</div>
+    <p class="note" id="warn"></p>`;
+  }
+  else if(R.phase==='pre' || R.phase==='post'){
+    const arr = R[R.phase], q = TEST[R.pi];
+    const head = R.phase==='pre' ? 'ก่อนเล่น ลองตอบคำถาม' : 'หลังเล่น ลองตอบคำถามอีกครั้ง';
+    c.innerHTML = `<p>${head} ข้อ ${R.pi+1} จาก ${TEST.length}</p>
+    <p class="note">ไม่ต้องกังวล ตอบตามที่คิด ถ้าไม่แน่ใจกด "ไม่แน่ใจ" ได้</p>
+    <h2>${q.q}</h2>
+    <div class="opts">${q.o.concat('ไม่แน่ใจ').map(o=>`<button data-r="ans" data-v="${o}">${o}</button>`).join('')}</div>
+    <div class="row">${sayBtn}</div>`;
+  }
+  else if(R.phase==='feel'){
+    c.innerHTML = `<h2>ท่านรู้สึกอย่างไรกับเกมนี้</h2>
+    ${FEEL.map(f=>`<div class="grp"><h3>${f.q}</h3><div class="opts faces">${FACES.map((o,i)=>`<button data-r="feel" data-k="${f.k}" data-v="${i+1}" class="${R.feel[f.k]===i+1?'pick':''}"><span>${['😟','🙁','😐','🙂','😄'][i]}</span>${o}</button>`).join('')}</div></div>`).join('')}
+    <div class="row"><button class="go" data-r="feel_ok" ${FEEL.every(f=>R.feel[f.k])?'':'disabled'}>ส่งคำตอบ</button>${sayBtn}</div>`;
+  }
+  else if(R.phase==='done'){
+    const pre = R.pre.filter((x,i)=>x===TEST[i].a).length, post = R.post.filter((x,i)=>x===TEST[i].a).length;
+    c.innerHTML = `<h2>ขอบคุณที่ร่วมเล่นครับ/ค่ะ</h2>
+    <p>ก่อนเล่นตอบถูก <b>${pre}</b> ข้อ หลังเล่นตอบถูก <b class="pos">${post}</b> ข้อ จาก ${TEST.length} ข้อ</p>
+    <p class="note">${SHEET_URL ? (navigator.onLine ? 'บันทึกข้อมูลแล้ว' : 'ยังไม่มีอินเทอร์เน็ต ข้อมูลเก็บไว้ในเครื่องนี้ และจะส่งให้เองเมื่อต่อเน็ตแล้วเปิดเกมอีกครั้ง') : 'ข้อมูลเก็บไว้ในเครื่องนี้ (ยังไม่ได้ตั้งค่า Google Sheet)'}</p>
+    <div class="row"><button class="go" data-r="new">เริ่มผู้เล่นคนใหม่</button></div>`;
+  }
+  stall();
+}
+
+$('stage').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b||b.disabled||!b.dataset.r) return;
+  try{ speechSynthesis.cancel(); }catch(_){}
+  const r = b.dataset.r, v = b.dataset.v;
+  if(r==='yes'){ R.consent=true; R.phase='profile'; }
+  else if(r==='no'){ R.consent=false; R.on=false; S=fresh(); }
+  else if(r==='pf'){ R.p.code=$('code').value.trim(); R.p.group=$('grp').value.trim(); R.p[b.dataset.k]=v; }
+  else if(r==='profile_ok'){
+    R.p.code=$('code').value.trim(); R.p.group=$('grp').value.trim();
+    if(!R.p.code){ $('warn').textContent='กรุณาใส่รหัสผู้เล่นก่อน หรือขอรหัสจากผู้วิจัย'; $('code').focus(); return; }
+    R.phase='pre'; R.pi=0; R.t.pre=Date.now(); save();
+  }
+  else if(r==='ans'){
+    R[R.phase][R.pi]=v;
+    if(R.pi<TEST.length-1) R.pi++;
+    else if(R.phase==='pre'){ R.phase='game'; R.t.game=Date.now(); S=fresh(); save(); }
+    else { R.phase='feel'; R.t.feel=Date.now(); save(); }
+  }
+  else if(r==='feel'){ R.feel[b.dataset.k]=Number(v); }
+  else if(r==='feel_ok'){ R.phase='done'; R.t.end=Date.now(); save(); }
+  else if(r==='new'){ R=freshR(); S=fresh(); }
+  view();
+  if(r!=='pf'&&r!=='feel') window.scrollTo({top:0,behavior:'smooth'});
+});
+flush();
+// ===== จบส่วนเก็บข้อมูลวิจัย =====
+
 function icon(k){
   if(k==='rain') return `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="26" rx="22" ry="13" fill="#8aa0b0"/><circle cx="22" cy="22" r="10" fill="#a6b8c4"/>${[16,28,40,52].map(x=>`<path d="M${x} 44 l-4 10" stroke="#2f7ad1" stroke-width="4" stroke-linecap="round"/>`).join('')}</svg>`;
   if(k==='flag') return `<svg viewBox="0 0 64 64"><path d="M6 20 Q32 34 58 20" stroke="#7a4a22" stroke-width="2" fill="none"/>${[10,22,34,46].map((x,i)=>`<path d="M${x} ${22+(i===1||i===2?4:1)} h10 l-5 14z" fill="${['#c62d1f','#f5c400','#1f7a3a','#2f7ad1'][i]}"/>`).join('')}<path d="M20 60 L32 40 L44 60z" fill="#c43c6a"/></svg>`;
@@ -250,14 +402,14 @@ function icon(k){
 }
 
 $('stage').addEventListener('click', e=>{
-  const b = e.target.closest('button'); if(!b||b.disabled) return;
+  const b = e.target.closest('button'); if(!b||b.disabled||!b.dataset.a) return;
   const a = b.dataset.a, v = Number(b.dataset.v);
-  if(a==='say'){ try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance($('stage').innerText.replace('ฟังเสียงอ่าน','')); u.lang='th-TH'; const tv=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang)); if(tv) u.voice=tv; u.rate=.85; speechSynthesis.speak(u);}catch(_){} return; }
+  if(a==='say'){ R.say++; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance($('stage').innerText.replace('ฟังเสียงอ่าน','')); u.lang='th-TH'; const tv=speechSynthesis.getVoices().find(v=>/^th/i.test(v.lang)); if(tv) u.voice=tv; u.rate=.85; speechSynthesis.speak(u);}catch(_){} return; }
   try{ speechSynthesis.cancel(); }catch(_){}
   if(a==='start'){ S.step=1; S.i=0; S.ans=null; }
-  else if(a==='F'||a==='V'){ const it=ITEMS[S.i]; S.ans=a; if(a===it.t) S.score++; S.bins[it.t].push(`${it.n} ${it.v}`); }
+  else if(a==='F'||a==='V'){ const it=ITEMS[S.i]; S.ans=a; R.sort.push(a===it.t); if(a===it.t) S.score++; S.bins[it.t].push(`${it.n} ${it.v}`); }
   else if(a==='next1'){ S.ans=null; if(S.i<ITEMS.length-1) S.i++; else { S.step=2; S.i=0; } }
-  else if(a==='q'){ S.ans=v; }
+  else if(a==='q'){ S.ans=v; R.calc[S.i]++; }
   else if(a==='next2'){ S.ans=null; if(S.i<QS.length-1) S.i++; else { S.step=3; S.day=0; S.price=null; S.qty=null; } }
   else if(a==='price'){ S.price=v; }
   else if(a==='qty'){ S.qty=v; }
@@ -267,7 +419,8 @@ $('stage').addEventListener('click', e=>{
     S.res = {demand, sold, left:S.qty-sold, cost, rev, profit:rev-cost};
     S.log.push({price:S.price, qty:S.qty, sold, left:S.qty-sold, profit:rev-cost});
   }
-  else if(a==='nextday'){ S.res=null; S.price=null; S.qty=null; if(S.day<DAYS.length-1) S.day++; else S.step=4; }
+  else if(a==='nextday'){ S.res=null; S.price=null; S.qty=null; if(S.day<DAYS.length-1) S.day++; else { S.step=4; save(); } }
+  else if(a==='topost'){ R.phase='post'; R.pi=0; R.t.post=Date.now(); save(); }
   else if(a==='again'){ S=fresh(); }
   view();
   if(a!=='price'&&a!=='qty'&&a!=='q'&&a!=='F'&&a!=='V') window.scrollTo({top:0,behavior:'smooth'});
