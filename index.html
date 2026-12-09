@@ -252,12 +252,20 @@ function view(){
 const SHEET_URL = '';
 const QKEY = 'cg_queue_v1';
 const TEST = [
-  {q:'ร้านน้ำเต้าหู้ จ่ายค่าเช่าที่ วันละ 50 บาท ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนคงที่'},
-  {q:'ถั่วเหลืองที่ใช้ทำน้ำเต้าหู้ ยิ่งขายมากยิ่งต้องซื้อมาก ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนผันแปร'},
-  {q:'น้ำเต้าหู้ 1 แก้ว ใช้ถั่ว 4 บาท น้ำตาล 1 บาท แก้ว 2 บาท รวมแก้วละกี่บาท', o:['5 บาท','7 บาท','9 บาท'], a:'7 บาท'},
-  {q:'ขายแก้วละ 15 บาท ขายได้ 20 แก้ว ค่าเช่าที่ 50 บาท ของแก้วละ 7 บาท วันนี้ได้กำไรเท่าไร', o:['110 บาท','160 บาท','250 บาท'], a:'110 บาท'},
-  {q:'ค่าเช่าที่วันละ 50 บาท ขายแก้วละ 15 บาท ของแก้วละ 7 บาท ต้องขายอย่างน้อยกี่แก้วจึงจะไม่ขาดทุน', o:['4 แก้ว','7 แก้ว','10 แก้ว'], a:'7 แก้ว'}
+  {q:'ขายน้ำยาล้างจานสมุนไพรที่ตลาดนัด ต้องจ่ายค่าเช่าโต๊ะ ครั้งละ 50 บาท ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนคงที่'},
+  {q:'มะกรูดและขวดที่ใช้บรรจุน้ำยา ยิ่งทำมากยิ่งต้องซื้อมาก ค่านี้เป็นต้นทุนแบบไหน', o:['ต้นทุนคงที่','ต้นทุนผันแปร'], a:'ต้นทุนผันแปร'},
+  {q:'น้ำยาล้างจาน 1 ขวด ใช้หัวเชื้อ 12 บาท มะกรูด 3 บาท ขวดกับฉลาก 5 บาท ต้นทุนขวดละกี่บาท', o:['15 บาท','20 บาท','25 บาท'], a:'20 บาท'},
+  {q:'ถ้าตั้งราคาน้ำยาขวดละ 18 บาท แต่ต้นทุนขวดละ 20 บาท จะเป็นอย่างไร', o:['ได้กำไร','เท่าทุน','ขาดทุน'], a:'ขาดทุน'},
+  {q:'ขายขวดละ 35 บาท ขายได้ 10 ขวด ต้นทุนขวดละ 20 บาท ค่าเช่าโต๊ะ 50 บาท วันนี้ได้กำไรเท่าไร', o:['100 บาท','150 บาท','300 บาท'], a:'100 บาท'},
+  {q:'ค่าเช่าโต๊ะ 50 บาท ขายขวดละ 35 บาท ต้นทุนขวดละ 20 บาท ต้องขายอย่างน้อยกี่ขวดจึงจะไม่ขาดทุน', o:['2 ขวด','4 ขวด','10 ขวด'], a:'4 ขวด'}
 ];
+const CONF = [
+  'ฉันทำน้ำยาทำความสะอาดจากสมุนไพร ที่มีคุณภาพและปลอดภัยได้',
+  'ฉันคิดต้นทุนและตั้งราคาขายของที่ทำเองได้',
+  'ของที่ฉันทำ สามารถขายได้ และมีคนอยากซื้อ',
+  'ฉันยังมีคุณค่า ทำประโยชน์ให้ครอบครัวและชุมชนได้'
+];
+const AGREE = ['ไม่จริงเลย','ไม่ค่อยจริง','ไม่แน่ใจ','ค่อนข้างจริง','จริงมาก'];
 const PROFILE = [
   {k:'age', q:'อายุ', o:['ต่ำกว่า 60 ปี','60–69 ปี','70–79 ปี','80 ปีขึ้นไป']},
   {k:'sex', q:'เพศ', o:['ชาย','หญิง','ไม่ขอระบุ']},
@@ -272,7 +280,7 @@ const FEEL = [
 const FACES = ['น้อยที่สุด','น้อย','ปานกลาง','มาก','มากที่สุด'];
 const now = () => new Date().toISOString();
 const sid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-const freshR = () => ({on:true, phase:'consent', sid:sid(), t:{start:Date.now()}, p:{}, pi:0, pre:[], post:[], sort:[], calc:[0,0,0], say:0, feel:{}, consent:null});
+const freshR = () => ({on:true, phase:'consent', sid:sid(), t:{start:Date.now()}, p:{}, pi:0, pre:[], post:[], preconf:{}, postconf:{}, sort:[], calc:[0,0,0], say:0, feel:{}, consent:null});
 let R = freshR();
 
 function secs(a,b){ return (a&&b) ? Math.round((b-a)/1000) : ''; }
@@ -282,6 +290,8 @@ function row(){
   const sc = arr => arr.length ? arr.filter((x,i)=>x===TEST[i].a).length : '';
   r.pre_score = sc(R.pre);
   TEST.forEach((_,i)=> r['pre_q'+(i+1)] = R.pre[i] ?? '');
+  const cm = o => { const v=Object.values(o); return v.length===CONF.length ? +(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2) : ''; };
+  CONF.forEach((_,i)=> r['pre_conf'+(i+1)] = R.preconf[i] ?? ''); r.pre_conf_mean = cm(R.preconf);
   r.sort_correct = R.sort.length ? R.sort.filter(x=>x).length : '';
   r.sort_detail = R.sort.map(x=>x?1:0).join('');
   r.calc_tries = R.calc.join(',');
@@ -291,6 +301,8 @@ function row(){
   r.total_profit = S?.log?.length ? S.log.reduce((a,d)=>a+d.profit,0) : '';
   r.post_score = sc(R.post);
   TEST.forEach((_,i)=> r['post_q'+(i+1)] = R.post[i] ?? '');
+  CONF.forEach((_,i)=> r['post_conf'+(i+1)] = R.postconf[i] ?? ''); r.post_conf_mean = cm(R.postconf);
+  r.conf_gain = (r.pre_conf_mean!==''&&r.post_conf_mean!=='') ? +(r.post_conf_mean - r.pre_conf_mean).toFixed(2) : '';
   r.gain = (r.pre_score!==''&&r.post_score!=='') ? r.post_score - r.pre_score : '';
   FEEL.forEach(f=> r[f.k] = R.feel[f.k] ?? '');
   r.say_count = R.say;
@@ -332,7 +344,7 @@ function rview(){
     <p>เกมนี้เป็นส่วนหนึ่งของงานวิจัย เรื่องการเรียนรู้เศรษฐศาสตร์ของผู้สูงอายุในชุมชน</p>
     <ul class="learn"><li>ผู้วิจัยจะบันทึกคำตอบและผลการเล่นของท่าน เพื่อดูว่าเกมช่วยให้เข้าใจเรื่องต้นทุนได้หรือไม่</li>
     <li><b>ไม่บันทึกชื่อจริง</b> ใช้เพียงรหัสผู้เล่น ข้อมูลจะนำเสนอในภาพรวมเท่านั้น</li>
-    <li>ใช้เวลาประมาณ 20–30 นาที หยุดเล่นได้ทุกเมื่อ ไม่มีผลเสียใด ๆ ต่อท่าน</li></ul>
+    <li>ใช้เวลาประมาณ 30 นาที หยุดเล่นได้ทุกเมื่อ ไม่มีผลเสียใด ๆ ต่อท่าน</li></ul>
     <p>ท่านยินดีให้บันทึกข้อมูลการเล่นหรือไม่</p>
     <div class="row"><button class="go" data-r="yes">ยินดี เริ่มเลย</button><button data-r="no">ไม่ยินดี ขอเล่นอย่างเดียว</button>${sayBtn}</div>`;
   }
@@ -352,6 +364,13 @@ function rview(){
     <h2>${q.q}</h2>
     <div class="opts">${q.o.concat('ไม่แน่ใจ').map(o=>`<button data-r="ans" data-v="${o}">${o}</button>`).join('')}</div>
     <div class="row">${sayBtn}</div>`;
+  }
+  else if(R.phase==='preconf' || R.phase==='postconf'){
+    const o = R[R.phase];
+    c.innerHTML = `<h2>${R.phase==='preconf'?'ก่อนเล่น':'หลังเล่น'} ท่านคิดว่าข้อความนี้จริงแค่ไหน</h2>
+    <p class="note">ไม่มีถูกหรือผิด ตอบตามความรู้สึกของท่าน</p>
+    ${CONF.map((t,i)=>`<div class="grp"><h3>${i+1}. ${t}</h3><div class="opts faces">${AGREE.map((a,j)=>`<button data-r="conf" data-k="${i}" data-v="${j+1}" class="${o[i]===j+1?'pick':''}"><span>${['😟','🙁','😐','🙂','😄'][j]}</span>${a}</button>`).join('')}</div></div>`).join('')}
+    <div class="row"><button class="go" data-r="conf_ok" ${CONF.every((_,i)=>o[i])?'':'disabled'}>ต่อไป</button>${sayBtn}</div>`;
   }
   else if(R.phase==='feel'){
     c.innerHTML = `<h2>ท่านรู้สึกอย่างไรกับเกมนี้</h2>
@@ -383,14 +402,19 @@ $('stage').addEventListener('click', e=>{
   else if(r==='ans'){
     R[R.phase][R.pi]=v;
     if(R.pi<TEST.length-1) R.pi++;
-    else if(R.phase==='pre'){ R.phase='game'; R.t.game=Date.now(); S=fresh(); save(); }
-    else { R.phase='feel'; R.t.feel=Date.now(); save(); }
+    else { R.phase = R.phase==='pre' ? 'preconf' : 'postconf'; save(); }
+  }
+  else if(r==='conf'){ R[R.phase][b.dataset.k]=Number(v); }
+  else if(r==='conf_ok'){
+    if(R.phase==='preconf'){ R.phase='game'; R.t.game=Date.now(); S=fresh(); }
+    else { R.phase='feel'; R.t.feel=Date.now(); }
+    save();
   }
   else if(r==='feel'){ R.feel[b.dataset.k]=Number(v); }
   else if(r==='feel_ok'){ R.phase='done'; R.t.end=Date.now(); save(); }
   else if(r==='new'){ R=freshR(); S=fresh(); }
   view();
-  if(r!=='pf'&&r!=='feel') window.scrollTo({top:0,behavior:'smooth'});
+  if(r!=='pf'&&r!=='feel'&&r!=='conf') window.scrollTo({top:0,behavior:'smooth'});
 });
 flush();
 // ===== จบส่วนเก็บข้อมูลวิจัย =====
