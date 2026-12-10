@@ -71,16 +71,16 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function show(where, html){
   document.getElementById('where').textContent = where;
   app.innerHTML = html; window.scrollTo(0,0);
-  speechSynthesis && speechSynthesis.cancel();
+  try{ window.speechSynthesis && window.speechSynthesis.cancel() }catch(e){}
 }
 function btns(list, cls){return `<div class="opts ${cls||''}">`+list.map((t,i)=>`<button type="button" data-i="${i}">${t}</button>`).join('')+'</div>'}
 function onPick(fn){app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>fn(+b.dataset.i,b))}
 function next(label, fn){app.insertAdjacentHTML('beforeend',`<div class="opts"><button class="go" id="nx" type="button">${label||'ไปต่อ ▶'}</button></div>`);document.getElementById('nx').onclick=fn}
 document.getElementById('sayBtn').onclick=()=>{
   if(!window.speechSynthesis) return;
-  speechSynthesis.cancel(); S.say++;
+  window.speechSynthesis.cancel(); S.say++;
   const u=new SpeechSynthesisUtterance(app.innerText.replace(/[▶🔊]/g,''));
-  u.lang='th-TH'; u.rate=.85; speechSynthesis.speak(u);
+  u.lang='th-TH'; u.rate=.85; window.speechSynthesis.speak(u);
 };
 const baht = n => (n<0?'ขาดทุน ':'')+Math.abs(n).toLocaleString('th-TH')+' บาท';
 
@@ -238,25 +238,28 @@ function finish(){
   document.getElementById('newp').onclick=()=>location.reload();
   flush();
 }
-function queue(row){const q=JSON.parse(localStorage.getItem('costq')||'[]');q.push(row);localStorage.setItem('costq',JSON.stringify(q))}
+function loadQ(){try{return JSON.parse(localStorage.getItem('costq')||'[]')}catch(e){return MEM}}
+function saveQ(q){MEM=q;try{localStorage.setItem('costq',JSON.stringify(q))}catch(e){}}
+let MEM=[];
+function queue(row){const q=loadQ();q.push(row);saveQ(q)}
 async function flush(){
   const st=document.getElementById('st');
-  const q=JSON.parse(localStorage.getItem('costq')||'[]');
+  const q=loadQ();
   if(!SHEET_URL){ if(st){st.className='fb no';st.textContent='ยังไม่ได้ตั้งค่าฟอร์ม คำตอบเก็บไว้ในเครื่องนี้ก่อน'} return }
   const left=[];
   for(const r of q){
     try{ await fetch(SHEET_URL+'?'+new URLSearchParams(r),{mode:'no-cors'}); }
     catch(e){ left.push(r) }
   }
-  localStorage.setItem('costq',JSON.stringify(left));
+  saveQ(left);
   if(st){
     st.className='fb '+(left.length?'no':'ok');
     st.textContent = left.length ? '📵 ยังไม่มีอินเทอร์เน็ต คำตอบเก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อเปิดเกมอีกครั้งตอนมีเน็ต' : '✅ ส่งคำตอบเรียบร้อยแล้วค่ะ';
   }
 }
 
-flush();   // ส่งคำตอบที่ค้างไว้ (ถ้ามี)
 welcome();
+flush().catch(()=>{});   // ส่งคำตอบที่ค้างไว้ (ถ้ามี)
 </script>
 </body>
 </html>
