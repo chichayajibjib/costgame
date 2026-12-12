@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เกมตั้งราคา น้ำยาสมุนไพร (บทที่ 2 รุ่น 1.0)</title>
+<meta name="theme-color" content="#1f7a3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8ec;--card:#fff;--ink:#1f2a16;--soft:#55624a;--leaf:#1f7a3a;--leafbg:#e2f3e4;--red:#b3261e;--redbg:#fde7e5;--line:#cfdcc4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:22px/1.6 Sarabun,"Noto Sans Thai",Tahoma,sans-serif}
+h1,h2,button,.big{font-family:Mitr,Sarabun,Tahoma,sans-serif;font-weight:500}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.2;margin:0 0 12px}
+h2{font-size:clamp(26px,5vw,34px);line-height:1.3;margin:0 0 14px}
+p{margin:0 0 14px}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--soft);font-size:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,34px)}
+button{font-size:24px;min-height:66px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;line-height:1.3;width:100%}
+button.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
+button.say{width:auto;min-height:48px;font-size:18px;padding:4px 16px;border-width:2px}
+button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
+.opts{display:grid;gap:14px;margin-top:16px}
+.two{grid-template-columns:1fr 1fr}
+.faces{grid-template-columns:repeat(5,1fr)}.faces button{padding:6px;font-size:18px}.faces span{display:block;font-size:34px}
+input{display:block;width:100%;font-size:26px;min-height:64px;padding:8px 14px;margin:6px 0 16px;border:3px solid var(--ink);border-radius:14px;font-family:inherit}
+label{font-family:Mitr,sans-serif}
+.fb{margin-top:18px;padding:16px 20px;border-radius:16px}
+.fb.ok{background:var(--leafbg);border:2px solid var(--leaf)}
+.fb.no{background:var(--redbg);border:2px solid var(--red)}
+.box{background:var(--bg);border-radius:16px;padding:14px 18px;margin:12px 0;font-size:22px}
+.big{font-size:clamp(30px,6vw,40px)}
+.pos{color:var(--leaf)}.neg{color:var(--red)}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}.row b{white-space:nowrap}
+.note{font-size:18px;color:var(--soft)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><span id="where">เกมตั้งราคา</span><button class="say" id="sayBtn" type="button">🔊 ฟังเสียงอ่าน</button></div>
+  <div class="card" id="app" aria-live="polite"></div>
+</main>
+<script>
+/* ===== ลิงก์เว็บแอป Apps Script (ลงท้ายด้วย /exec) ใช้ชีตเดียวกับบทที่ 1 ===== */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwr7RtA2WDubPtAuDDY8sGjkrWtd3Ck8NJj-6WDV9TjNn7DBevmmGFJP_8pWVetvVRd9w/exec';
+/* ======================================================= */
+const LESSON='Price', VERSION='1.0';
+const TEST = /[?&]test=1/.test(location.search);
+const app = document.getElementById('app');
+const S = {start:Date.now(), pre:[], post:[], say:0, waitMin:0, floorTries:0, beTries:0, prices:[]};
+
+const QUIZ = [
+  {q:'ขนมต้นทุนชิ้นละ 8 บาท ราคาต่ำสุดที่ขายแล้ว "ไม่ขาดทุน" คือชิ้นละเท่าไร',
+   o:['5 บาท','8 บาท','12 บาท'], a:1},
+  {q:'ถ้าขึ้นราคาสินค้า โดยทั่วไปลูกค้าจะซื้ออย่างไร',
+   o:['ซื้อมากขึ้น','ซื้อน้อยลง','ซื้อเท่าเดิม'], a:1},
+  {q:'ค่าเช่าแผงวันละ 40 บาท ขายชิ้นละ 20 บาท ต้นทุนชิ้นละ 12 บาท ต้องขายกี่ชิ้นจึงจะคุ้มทุน',
+   o:['2 ชิ้น','5 ชิ้น','8 ชิ้น'], a:1},
+  {q:'ตั้งราคาแพงที่สุด จะได้กำไรรวมมากที่สุดเสมอ ใช่ไหม',
+   o:['ใช่','ไม่ใช่'], a:1},
+  {q:'ป้าย "ปกติ 50 บาท ลดเหลือ 35 บาท" ทำให้ลูกค้ารู้สึกว่าถูก เพราะอะไร',
+   o:['เห็นเลข 50 ก่อน จึงใช้เทียบ','สินค้าดีขึ้น','ต้นทุนลดลง'], a:0},
+  {q:'ราคาที่เป็นธรรม คือราคาแบบไหน',
+   o:['ถูกที่สุดเท่าที่ทำได้','แพงที่สุดที่ลูกค้ายอมจ่าย','ผู้ขายไม่ขาดทุน และลูกค้ารู้สึกคุ้ม'], a:2},
+];
+
+/* ---------- เครื่องมือ ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function show(where, html){
+  document.getElementById('where').textContent = where;
+  app.innerHTML = html; window.scrollTo(0,0);
+  try{ window.speechSynthesis && window.speechSynthesis.cancel() }catch(e){}
+}
+function btns(list, cls){return `<div class="opts ${cls||''}">`+list.map((t,i)=>`<button type="button" data-i="${i}">${t}</button>`).join('')+'</div>'}
+function onPick(fn){app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>fn(+b.dataset.i,b))}
+function next(label, fn){app.insertAdjacentHTML('beforeend',`<div class="opts"><button class="go" id="nx" type="button">${label||'ไปต่อ ▶'}</button></div>`);document.getElementById('nx').onclick=fn}
+document.getElementById('sayBtn').onclick=()=>{
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel(); S.say++;
+  const u=new SpeechSynthesisUtterance(app.innerText.replace(/[▶🔊]/g,''));
+  u.lang='th-TH'; u.rate=.85; window.speechSynthesis.speak(u);
+};
+const baht = n => (n<0?'ขาดทุน ':'')+Math.abs(n).toLocaleString('th-TH')+' บาท';
+const FACES=['<span>😟</span>น้อยที่สุด','<span>🙁</span>น้อย','<span>😐</span>ปานกลาง','<span>🙂</span>มาก','<span>😄</span>มากที่สุด'];
+
+/* ---------- 1. ต้อนรับและยินยอม ---------- */
+function welcome(){
+  show('ยินดีต้อนรับ', `
+    <h1>เกมตั้งราคา<br>ร้านน้ำยาสมุนไพร 🏷️</h1>
+    <p>มี 4 ส่วน</p>
+    <div class="box">1. ตอบคำถามสั้นๆ ${QUIZ.length} ข้อ<br>2. ฟังครูสอนเรื่องราคา<br>3. เล่นเกมตั้งราคาที่ตลาดนัด<br>4. ตอบคำถามเดิมอีกครั้ง</div>
+    <p>คำตอบจะใช้ในงานวิจัยเท่านั้น <b>ไม่ต้องใส่ชื่อจริง</b> ใช้รหัสผู้เล่นแทน ตอบผิดได้ ไม่มีผลอะไร และหยุดเล่นเมื่อไรก็ได้</p>
+    <p>ท่านยินดีร่วมเล่นและให้ใช้คำตอบในงานวิจัยไหมคะ</p>
+    <p class="note">Silver Econ Game บทที่ 2 Price · รุ่น 1.0</p>
+    ${btns(['✅ ยินดีเข้าร่วม','ไม่ยินดี'],'two')}`);
+  onPick(i=> i===0 ? profile() : show('ขอบคุณ','<h2>ขอบคุณค่ะ</h2><p>ไม่เป็นไรเลยค่ะ ปิดหน้านี้ได้เลย</p>'));
+}
+
+/* ---------- 2. ข้อมูลผู้เล่น ---------- */
+function profile(){
+  show('ข้อมูลผู้เล่น', `
+    <h2>ข้อมูลผู้เล่น</h2>
+    <label for="code">รหัสผู้เล่น <span class="note">(ใช้รหัสเดิมจากบทที่ 1 เช่น A01)</span></label>
+    <input id="code" autocomplete="off" value="${TEST?'TEST':''}">
+    <label for="age">อายุ (ปี)</label>
+    <input id="age" type="number" inputmode="numeric" min="40" max="110">
+    <label>เพศ</label>
+    ${btns(['ชาย','หญิง','ไม่ระบุ'])}
+    <p class="fb no hide" id="err"></p>`);
+  let sex='';
+  onPick((i,b)=>{sex=['ชาย','หญิง','ไม่ระบุ'][i];app.querySelectorAll('.opts button').forEach(x=>x.classList.toggle('go',x===b))});
+  next('เริ่มเลย ▶',()=>{
+    const code=document.getElementById('code').value.trim(), age=document.getElementById('age').value.trim();
+    const err=document.getElementById('err');
+    if(!code||!age||!sex){err.textContent='กรุณาใส่รหัสผู้เล่น อายุ และเลือกเพศ ให้ครบก่อนนะคะ';err.classList.remove('hide');return}
+    Object.assign(S,{code,age,sex}); confidence('pre');
+  });
+}
+
+/* ---------- ความมั่นใจในการตั้งราคา (ก่อน/หลัง ไม่คิดคะแนน) ---------- */
+function confidence(phase){
+  show(phase==='pre'?'ก่อนเริ่ม':'หลังเรียน', `<h2>ท่านมั่นใจในการตั้งราคาสินค้าของตัวเอง แค่ไหนคะ</h2>
+    ${btns(FACES,'faces')}`);
+  onPick(i=>{ S['conf_'+phase]=i+1; phase==='pre' ? quiz('pre',0) : feel() });
+}
+
+/* ---------- 3/6. แบบทดสอบก่อน-หลัง ---------- */
+function quiz(phase,n){
+  if(n>=QUIZ.length){ return phase==='pre' ? (saveProg(), pause()) : confidence('post') }
+  const q=QUIZ[n];
+  show((phase==='pre'?'คำถามก่อนเรียน':'คำถามหลังเรียน')+` ข้อ ${n+1}/${QUIZ.length}`, `
+    <h2>ข้อ ${n+1}</h2><p class="big" style="font-size:26px">${q.q}</p>
+    ${btns([...q.o,'ไม่แน่ใจ'])}`);
+  onPick(i=>{ S[phase][n] = (i===q.a?1:0); S[phase+'Ans']=(S[phase+'Ans']||'')+(i<q.o.length?i+1:'?'); quiz(phase,n+1) });
+}
+
+/* ---------- หยุดรอครูสอน ---------- */
+function pause(){
+  S.pauseAt=Date.now();
+  show('หยุดรอครูสอน', `
+    <h1>เก่งมากค่ะ 👏</h1>
+    <p>ตอบคำถามก่อนเรียนครบแล้ว</p>
+    <div class="box big" style="font-size:28px">✋ วางมือถือไว้ก่อน<br>ฟังครูสอนเรื่องราคา</div>
+    <p class="note">ไม่ต้องปิดหน้านี้ ถ้าหน้าจอดับหรือเผลอปิด เปิดลิงก์เดิมอีกครั้ง จะกลับมาที่หน้านี้ได้</p>
+    <p class="note">ถ้าเรียนเองที่บ้าน กดปุ่มด้านล่างได้เลย</p>`);
+  next('ครูสอนเสร็จแล้ว ไปเล่นเกม ▶',()=>{ S.waitMin=Math.round((Date.now()-S.pauseAt)/600)/100; clearProg(); floor() });
+}
+function saveProg(){try{localStorage.setItem('priceprog',JSON.stringify({t:Date.now(),S}))}catch(e){}}
+function clearProg(){try{localStorage.removeItem('priceprog')}catch(e){}}
+function loadProg(){try{const p=JSON.parse(localStorage.getItem('priceprog')||'null');return p&&Date.now()-p.t<6*3600e3?p:null}catch(e){return null}}
+function resume(p){
+  show('เล่นต่อ', `<h2>มีการเล่นที่ค้างไว้</h2>
+    <div class="box">รหัสผู้เล่น <b>${esc(p.S.code)}</b><br>ตอบคำถามก่อนเรียนแล้ว</div>
+    <p>เล่นต่อจากเดิมไหมคะ</p>${btns(['✅ เล่นต่อจากเดิม','เริ่มใหม่ (คนใหม่)'],'two')}`);
+  onPick(i=>{ if(i===0){ Object.assign(S,p.S); S.resumed=1; pause() } else { clearProg(); welcome() } });
+}
+
+/* ---------- เกม ขั้นที่ 1 พื้นของราคา ---------- */
+const CPU=15, FIXED=50, MADE=20;
+function floor(){
+  show('เกม ขั้นที่ 1/4 พื้นของราคา', `
+    <h2>🧴 ราคาต่ำสุดที่ไม่ขาดทุน</h2>
+    <div class="box">น้ำยาล้างจาน 1 ขวด ต้นทุน <b>${CPU} บาท</b><br>(หัวเชื้อ 8 + สมุนไพร 2 + ขวด 4 + ฉลาก 1)</div>
+    <p>ขายขวดละเท่าไร จึง<b>ไม่ขาดทุน</b>ต่อขวด อย่างน้อยที่สุด</p>
+    ${btns(['10 บาท','15 บาท','20 บาท'])}<div id="fb"></div>`);
+  onPick((i,b)=>{
+    S.floorTries++;
+    const fb=document.getElementById('fb');
+    if(i===1){
+      app.querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+      fb.innerHTML='<p class="fb ok">✅ ถูกต้องค่ะ <b>ต้นทุนต่อขวด คือ "พื้น" ของราคา</b><br>ขายต่ำกว่า 15 บาท ยิ่งขายยิ่งขาดทุน</p>';
+      next('',breakEven);
+    } else { b.disabled=true; fb.innerHTML=`<p class="fb no">${i===0?'ขวดละ 10 บาท ต่ำกว่าต้นทุน ขาดทุนขวดละ 5 บาทค่ะ':'20 บาท ไม่ขาดทุน แต่ยังมีราคาที่ต่ำกว่านี้ที่ไม่ขาดทุนค่ะ'} ลองอีกครั้งนะคะ</p>` }
+  });
+}
+
+/* ---------- เกม ขั้นที่ 2 จุดคุ้มทุน ---------- */
+function breakEven(){
+  show('เกม ขั้นที่ 2/4 จุดคุ้มทุน', `
+    <h2>🪙 ต้องขายกี่ขวด จึงคุ้มค่าเช่าโต๊ะ</h2>
+    <div class="box">
+      <div class="row"><span>ค่าเช่าโต๊ะ</span><b>${FIXED} บาท</b></div>
+      <div class="row"><span>ขายขวดละ</span><b>25 บาท</b></div>
+      <div class="row"><span>ต้นทุนขวดละ</span><b>${CPU} บาท</b></div>
+    </div>
+    <p class="note">ขาย 1 ขวด เหลือไว้จ่ายค่าเช่า 25 − 15 = 10 บาท</p>
+    ${btns(['3 ขวด','5 ขวด','10 ขวด'])}<div id="fb"></div>`);
+  onPick((i,b)=>{
+    S.beTries++;
+    const fb=document.getElementById('fb');
+    if(i===1){
+      app.querySelectorAll('.opts button').forEach(x=>x.disabled=true);
+      fb.innerHTML='<p class="fb ok">✅ ถูกต้องค่ะ 50 ÷ 10 = <b>5 ขวด</b><br>ขายได้ 5 ขวด ค่าเช่าคืนทุนพอดี ขวดที่ 6 เป็นต้นไปคือกำไร</p>';
+      next('',market);
+    } else { b.disabled=true; fb.innerHTML='<p class="fb no">ยังไม่ใช่ค่ะ ลองคิดว่าต้องขายกี่ขวด ขวดละ 10 บาท จึงได้ครบ 50 บาท</p>' }
+  });
+}
+
+/* ---------- เกม ขั้นที่ 3 ตลาดนัดตั้งราคา ---------- */
+const SALE={20:20,25:18,30:15,35:10,40:6};   // ราคา : ขายได้กี่ขวด (ทำมา 20 ขวด)
+function market(){
+  show('เกม ขั้นที่ 3/4 ตั้งราคา', `
+    <h2>🏪 วันนี้จะขายขวดละเท่าไรดี</h2>
+    <div class="box">ทำน้ำยามา <b>${MADE} ขวด</b> ต้นทุนขวดละ <b>${CPU} บาท</b><br>ค่าเช่าโต๊ะ <b>${FIXED} บาท</b><br>ร้านข้าง ๆ ขายขวดละ <b>32 บาท</b></div>
+    <p>ลองได้หลายราคา เพื่อหาราคาที่ดีที่สุด</p>
+    ${btns(['20 บาท','25 บาท','30 บาท','35 บาท','40 บาท'])}`);
+  onPick(i=>{
+    const price=[20,25,30,35,40][i], sold=SALE[price], income=price*sold, cost=MADE*CPU+FIXED, profit=income-cost;
+    S.prices.push(price+':'+profit);
+    const msg = price===20 ? 'ขายหมด แต่ราคาถูกไป กำไรน้อย'
+              : price===25 ? 'กำไรดี และมีลูกค้ามากถึง 18 คน ของเหลือน้อย'
+              : price===30 ? 'กำไรดี แต่ลูกค้าน้อยกว่าราคา 25 บาท'
+              : price===35 ? 'แพงกว่าร้านข้าง ๆ ลูกค้าหายไปมาก แค่เท่าทุน'
+              : 'แพงเกินไป ลูกค้าซื้อน้อย ขาดทุน';
+    show('เกม ขั้นที่ 3/4 ผลการขาย', `
+      <h2>ผลการขาย ราคาขวดละ ${price} บาท</h2>
+      <div class="box">
+        <div class="row"><span>ลูกค้าซื้อ</span><b>${sold} ขวด</b></div>
+        <div class="row"><span>รายได้ (${price} × ${sold})</span><b>${baht(income)}</b></div>
+        <div class="row"><span>ต้นทุนทั้งหมด (${MADE} ขวด + ค่าเช่า)</span><b>${baht(cost)}</b></div>
+      </div>
+      <p class="big ${profit>0?'pos':profit<0?'neg':''}">${profit>0?'กำไร '+baht(profit):profit===0?'เท่าทุนพอดี':baht(profit)}</p>
+      <p class="fb ${profit>=100?'ok':'no'}">${msg}</p>
+      <p class="note">ราคาสูงขึ้น ลูกค้าซื้อน้อยลง ต้องดูกำไรรวม ไม่ใช่แค่กำไรต่อขวด</p>`);
+    app.insertAdjacentHTML('beforeend',`<div class="opts two"><button type="button" id="again">ลองราคาอื่น</button><button class="go" type="button" id="done">ไปต่อ ▶</button></div>`);
+    document.getElementById('again').onclick=market;
+    document.getElementById('done').onclick=()=>{ S.finalPrice=price; tags() };
+  });
+}
+
+/* ---------- เกม ขั้นที่ 4 ป้ายราคาและราคาที่เป็นธรรม ---------- */
+function tags(){
+  show('เกม ขั้นที่ 4/4 ป้ายราคา', `
+    <h2>🏷️ ถ้าท่านเป็นลูกค้า ป้ายไหนดูคุ้มกว่า</h2>
+    <div class="opts two">
+      <button type="button" data-i="0"><span class="big">30 บาท</span><br><span class="note">ป้าย ก</span></button>
+      <button type="button" data-i="1"><s>ปกติ 40 บาท</s><br><span class="big">30 บาท</span><br><span class="note">ป้าย ข</span></button>
+      <button type="button" data-i="2" style="grid-column:1/3">เท่ากัน</button>
+    </div><div id="fb"></div>`);
+  onPick(i=>{
+    S.tag=['ก','ข','เท่ากัน'][i];
+    app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    document.getElementById('fb').innerHTML=`<p class="fb ok">ราคาจริงเท่ากัน <b>30 บาท</b> แต่คนส่วนมากรู้สึกว่าป้าย ข คุ้มกว่า<br>เพราะเห็นเลข 40 ก่อน แล้วใช้เทียบ เรียกว่า <b>"ราคาตั้งต้น"</b></p>`;
+    next('',fair);
+  });
+}
+function fair(){
+  show('เกม ขั้นที่ 4/4 ราคาเป็นธรรม', `
+    <h2>⚖️ ถ้าไม่เคยขาย 40 บาทจริง แต่เขียนป้ายว่า "ปกติ 40 บาท" ควรทำไหมคะ</h2>
+    ${btns(['ควรทำ ขายดีขึ้น','ไม่ควรทำ'],'two')}<div id="fb"></div>`);
+  onPick(i=>{
+    S.fair=i===1?'ถูก':'ผิด';
+    app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    document.getElementById('fb').innerHTML=`<p class="fb ${i===1?'ok':'no'}">${i===1?'✅ ถูกต้องค่ะ':'ลองคิดอีกนิดนะคะ'} ป้ายลดราคาที่ไม่จริง คือการหลอกลูกค้า ขายได้ครั้งเดียว แต่เสียความเชื่อใจ<br><b>ราคาที่เป็นธรรม</b> = ผู้ขายไม่ขาดทุน ลูกค้ารู้สึกคุ้ม และใจสบายทั้งสองฝ่าย</p>`;
+    next('',()=>{
+      show('พักสักครู่',`<h2>เก่งมากค่ะ 👏</h2><p>เล่นเกมจบแล้ว ต่อไปขอให้ตอบคำถามชุดเดิมอีกครั้ง ${QUIZ.length} ข้อนะคะ</p>`);
+      next('ตอบคำถาม ▶',()=>quiz('post',0));
+    });
+  });
+}
+
+/* ---------- ความรู้สึก ---------- */
+function feel(){
+  show('ความรู้สึกหลังเล่น', `<h2>เกมนี้ช่วยให้ท่านเข้าใจเรื่องการตั้งราคามากขึ้นไหมคะ</h2>
+    ${btns(FACES,'faces')}`);
+  onPick(i=>{S.feel=i+1; finish()});
+}
+
+/* ---------- ส่งข้อมูล ---------- */
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function finish(){
+  const pre=sum(S.pre), post=sum(S.post), mins=Math.round((Date.now()-S.start)/600)/100;
+  const detail=[
+    'บท='+LESSON, 'รุ่น='+VERSION,
+    'ก่อน='+S.preAns, 'หลัง='+S.postAns,
+    'มั่นใจตั้งราคา='+S.conf_pre+'>'+S.conf_post,
+    'พื้นราคาตอบกี่ครั้ง='+S.floorTries,
+    'คุ้มทุนตอบกี่ครั้ง='+S.beTries,
+    'ราคาที่ลอง(ราคา:กำไร)='+S.prices.join(','),
+    'ราคาสุดท้าย='+S.finalPrice,
+    'ป้ายที่ดูคุ้ม='+S.tag,
+    'ราคาเป็นธรรม='+S.fair,
+    'ความพอใจ='+S.feel+'/5',
+    'รอครูสอน(นาที)='+S.waitMin, S.resumed?'กลับมาเล่นต่อ':'',
+    'นาที='+mins, 'ฟังเสียง='+S.say, TEST?'ทดสอบ':''
+  ].filter(Boolean).join(' | ');
+  const row={code:S.code, age:S.age, sex:S.sex, pre:pre+'/'+QUIZ.length, post:post+'/'+QUIZ.length, detail};
+  queue(row);
+  show('จบเกม', `<h1>ขอบคุณมากค่ะ 🏷️</h1>
+    <div class="box"><div class="row"><span>คะแนนก่อนเรียน</span><b>${pre} / ${QUIZ.length}</b></div>
+    <div class="row"><span>คะแนนหลังเรียน</span><b>${post} / ${QUIZ.length}</b></div></div>
+    <p>${post>pre?'เก่งขึ้นมากเลยค่ะ 👏':'ทำได้ดีมากค่ะ'} จำไว้นะคะ <b>ราคาที่ดี อยู่เหนือต้นทุน ลูกค้ารู้สึกคุ้ม และเป็นธรรมกับทุกฝ่าย</b></p>
+    <p id="st" class="fb">⏳ กำลังส่งคำตอบ...</p>`);
+  app.insertAdjacentHTML('beforeend','<div class="opts"><button type="button" id="newp">ให้คนต่อไปเล่น</button></div>');
+  document.getElementById('newp').onclick=()=>location.reload();
+  flush();
+}
+/* คิวคำตอบใช้ร่วมกับเกมบทที่ 1 (คีย์ costq) เกมไหนเปิดก่อนก็ส่งคำตอบที่ค้างให้ */
+function loadQ(){try{return JSON.parse(localStorage.getItem('costq')||'[]')}catch(e){return MEM}}
+function saveQ(q){MEM=q;try{localStorage.setItem('costq',JSON.stringify(q))}catch(e){}}
+let MEM=[];
+function queue(row){const q=loadQ();q.push(row);saveQ(q)}
+async function flush(){
+  const st=document.getElementById('st');
+  const q=loadQ();
+  if(!SHEET_URL){ if(st){st.className='fb no';st.textContent='ยังไม่ได้ตั้งค่าฟอร์ม คำตอบเก็บไว้ในเครื่องนี้ก่อน'} return }
+  const left=[];
+  for(const r of q){
+    try{ await fetch(SHEET_URL+'?'+new URLSearchParams(r),{mode:'no-cors'}); }
+    catch(e){ left.push(r) }
+  }
+  saveQ(left);
+  if(st){
+    st.className='fb '+(left.length?'no':'ok');
+    st.textContent = left.length ? '📵 ยังไม่มีอินเทอร์เน็ต คำตอบเก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อเปิดเกมอีกครั้งตอนมีเน็ต' : '✅ ส่งคำตอบเรียบร้อยแล้วค่ะ';
+  }
+}
+
+(p=>p?resume(p):welcome())(loadProg());
+flush().catch(()=>{});   // ส่งคำตอบที่ค้างไว้ (ถ้ามี)
+</script>
+</body>
+</html>
