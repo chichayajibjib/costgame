@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เกมคิดต้นทุน น้ำยาสมุนไพร</title>
+<title>เกมคิดต้นทุน น้ำยาสมุนไพร (บทที่ 1 รุ่น 1.1)</title>
 <meta name="theme-color" content="#1f7a3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
@@ -51,7 +51,8 @@ const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwr7RtA2WDubPtAuDDY8s
 
 const TEST = /[?&]test=1/.test(location.search);
 const app = document.getElementById('app');
-const S = {start:Date.now(), pre:[], post:[], sort:[], cpuTries:0, prices:[], say:0};
+const LESSON='Cost', VERSION='1.1';
+const S = {start:Date.now(), pre:[], post:[], sort:[], cpuTries:0, prices:[], say:0, waitMin:0};
 
 const QUIZ = [
   {q:'ขายน้ำยาล้างจานที่ตลาดนัด ต้องจ่ายค่าเช่าโต๊ะ วันละ 50 บาท ไม่ว่าจะขายได้กี่ขวด ค่านี้เป็นต้นทุนแบบไหน',
@@ -64,6 +65,10 @@ const QUIZ = [
    o:['ได้กำไร','เท่าทุน','ขาดทุน'], a:2},
   {q:'ขายขวดละ 35 บาท ได้ 10 ขวด ต้นทุนขวดละ 20 บาท ค่าเช่าโต๊ะ 50 บาท วันนี้ได้กำไรเท่าไร',
    o:['100 บาท','150 บาท','300 บาท'], a:0},
+  {q:'ลุงใช้เวลาครึ่งวันไปขายขนม ถ้าไม่ไป ลุงจะรับจ้างตัดหญ้าได้ 150 บาท เงิน 150 บาทนี้เรียกว่าอะไร',
+   o:['ค่าเสียโอกาส','ต้นทุนคงที่','กำไร'], a:0},
+  {q:'ไปขายของที่ตลาดครึ่งวัน ได้กำไร 60 บาท แต่ถ้าอยู่บ้านรับจ้างจะได้ 100 บาท ไปขายที่ตลาดคุ้มไหม',
+   o:['คุ้ม เพราะได้กำไร','ไม่คุ้ม เพราะรับจ้างได้มากกว่า'], a:1},
 ];
 
 /* ---------- เครื่องมือ ---------- */
@@ -88,10 +93,11 @@ const baht = n => (n<0?'ขาดทุน ':'')+Math.abs(n).toLocaleString('th-
 function welcome(){
   show('ยินดีต้อนรับ', `
     <h1>เกมคิดต้นทุน<br>ร้านน้ำยาสมุนไพร 🌿</h1>
-    <p>เกมนี้ใช้เวลาประมาณ 10 นาที มี 3 ส่วน</p>
-    <div class="box">1. ตอบคำถามสั้นๆ 5 ข้อ<br>2. เล่นเกมขายน้ำยาล้างจาน<br>3. ตอบคำถามเดิมอีกครั้ง</div>
+    <p>มี 4 ส่วน</p>
+    <div class="box">1. ตอบคำถามสั้นๆ ${QUIZ.length} ข้อ<br>2. ฟังครูสอนเรื่องต้นทุน<br>3. เล่นเกมขายน้ำยาล้างจาน<br>4. ตอบคำถามเดิมอีกครั้ง</div>
     <p>คำตอบจะใช้ในงานวิจัยเท่านั้น <b>ไม่ต้องใส่ชื่อจริง</b> ใช้รหัสผู้เล่นแทน ตอบผิดได้ ไม่มีผลอะไร และหยุดเล่นเมื่อไรก็ได้</p>
     <p>ท่านยินดีร่วมเล่นและให้ใช้คำตอบในงานวิจัยไหมคะ</p>
+    <p class="note">Silver Econ Game บทที่ 1 Cost · รุ่น 1.1</p>
     ${btns(['✅ ยินดีเข้าร่วม','ไม่ยินดี'],'two')}`);
   onPick(i=> i===0 ? profile() : show('ขอบคุณ','<h2>ขอบคุณค่ะ</h2><p>ไม่เป็นไรเลยค่ะ ปิดหน้านี้ได้เลย</p>'));
 }
@@ -119,12 +125,34 @@ function profile(){
 
 /* ---------- 3/6. แบบทดสอบก่อน-หลัง ---------- */
 function quiz(phase,n){
-  if(n>=QUIZ.length){ return phase==='pre' ? sortCosts(0) : feel() }
+  if(n>=QUIZ.length){ return phase==='pre' ? (saveProg(), pause()) : feel() }
   const q=QUIZ[n];
-  show((phase==='pre'?'คำถามก่อนเล่น':'คำถามหลังเล่น')+` ข้อ ${n+1}/${QUIZ.length}`, `
+  show((phase==='pre'?'คำถามก่อนเรียน':'คำถามหลังเรียน')+` ข้อ ${n+1}/${QUIZ.length}`, `
     <h2>ข้อ ${n+1}</h2><p class="big" style="font-size:26px">${q.q}</p>
     ${btns([...q.o,'ไม่แน่ใจ'])}`);
   onPick(i=>{ S[phase][n] = (i===q.a?1:0); S[phase+'Ans']=(S[phase+'Ans']||'')+(i<q.o.length?i+1:'?'); quiz(phase,n+1) });
+}
+
+/* ---------- 3.5 หยุดรอครูสอน (รุ่น 1.1) ---------- */
+function pause(){
+  S.pauseAt=Date.now();
+  show('หยุดรอครูสอน', `
+    <h1>เก่งมากค่ะ 👏</h1>
+    <p>ตอบคำถามก่อนเรียนครบแล้ว</p>
+    <div class="box big" style="font-size:28px">✋ วางมือถือไว้ก่อน<br>ฟังครูสอนเรื่องต้นทุน</div>
+    <p class="note">ไม่ต้องปิดหน้านี้ ถ้าหน้าจอดับหรือเผลอปิด เปิดลิงก์เดิมอีกครั้ง จะกลับมาที่หน้านี้ได้</p>
+    <p class="note">ถ้าเรียนเองที่บ้าน กดปุ่มด้านล่างได้เลย</p>`);
+  next('ครูสอนเสร็จแล้ว ไปเล่นเกม ▶',()=>{ S.waitMin=Math.round((Date.now()-S.pauseAt)/600)/100; clearProg(); sortCosts(0) });
+}
+/* เก็บความคืบหน้าไว้ในเครื่อง เผื่อหน้าเว็บถูกปิดระหว่างรอครูสอน */
+function saveProg(){try{localStorage.setItem('costprog',JSON.stringify({t:Date.now(),S}))}catch(e){}}
+function clearProg(){try{localStorage.removeItem('costprog')}catch(e){}}
+function loadProg(){try{const p=JSON.parse(localStorage.getItem('costprog')||'null');return p&&Date.now()-p.t<6*3600e3?p:null}catch(e){return null}}
+function resume(p){
+  show('เล่นต่อ', `<h2>มีการเล่นที่ค้างไว้</h2>
+    <div class="box">รหัสผู้เล่น <b>${esc(p.S.code)}</b><br>ตอบคำถามก่อนเรียนแล้ว</div>
+    <p>เล่นต่อจากเดิมไหมคะ</p>${btns(['✅ เล่นต่อจากเดิม','เริ่มใหม่ (คนใหม่)'],'two')}`);
+  onPick(i=>{ if(i===0){ Object.assign(S,p.S); S.resumed=1; pause() } else { clearProg(); welcome() } });
 }
 
 /* ---------- 4. เกม ขั้นที่ 1 แยกต้นทุน ---------- */
@@ -137,7 +165,7 @@ const COSTS=[
 function sortCosts(n){
   if(n>=COSTS.length) return costPerBottle();
   const c=COSTS[n];
-  show(`เกม ขั้นที่ 1 แยกต้นทุน (${n+1}/${COSTS.length})`, `
+  show(`เกม ขั้นที่ 1/4 แยกต้นทุน (${n+1}/${COSTS.length})`, `
     <h2>🧺 ของชิ้นนี้เป็นต้นทุนแบบไหน</h2>
     <div class="box big">${c[0]}</div>
     <p class="note">ต้นทุนคงที่ = จ่ายเท่าเดิมทุกวัน · ต้นทุนผันแปร = ยิ่งทำมาก ยิ่งจ่ายมาก</p>
@@ -152,7 +180,7 @@ function sortCosts(n){
 
 /* ---------- 5. เกม ขั้นที่ 2 ต้นทุนต่อขวด ---------- */
 function costPerBottle(){
-  show('เกม ขั้นที่ 2 ต้นทุนต่อขวด', `
+  show('เกม ขั้นที่ 2/4 ต้นทุนต่อขวด', `
     <h2>🧴 น้ำยาล้างจาน 1 ขวด ต้นทุนกี่บาท</h2>
     <div class="box">
       <div class="row"><span>หัวเชื้อ</span><b>8 บาท</b></div>
@@ -177,7 +205,7 @@ function costPerBottle(){
 const MADE=20, CPU=15, FIXED=50;
 const SALE={20:20,30:15,40:6};   // ราคา : ขายได้กี่ขวด
 function sell(){
-  show('เกม ขั้นที่ 3 ตั้งราคาขาย', `
+  show('เกม ขั้นที่ 3/4 ตั้งราคาขาย', `
     <h2>🏪 วันนี้ไปขายที่ตลาดนัด</h2>
     <div class="box">ทำน้ำยามา <b>${MADE} ขวด</b> ต้นทุนขวดละ <b>${CPU} บาท</b><br>ค่าเช่าโต๊ะ <b>${FIXED} บาท</b></div>
     <p>จะตั้งราคาขายขวดละเท่าไรดีคะ</p>
@@ -188,7 +216,7 @@ function sell(){
     const msg = price===20 ? 'ขายหมดเลย แต่ราคาถูกไป กำไรน้อย'
               : price===40 ? 'ราคาแพงไป ลูกค้าซื้อน้อย ขายไม่หมด เลยขาดทุน'
               : 'ราคาพอดี ขายได้เยอะ และได้กำไรมากที่สุด';
-    show('เกม ขั้นที่ 3 ผลการขาย', `
+    show('เกม ขั้นที่ 3/4 ผลการขาย', `
       <h2>ผลการขาย ราคาขวดละ ${price} บาท</h2>
       <div class="box">
         <div class="row"><span>ขายได้</span><b>${sold} ขวด</b></div>
@@ -201,8 +229,31 @@ function sell(){
       <p class="note">กำไร = รายได้ − ต้นทุนทั้งหมด</p>`);
     app.insertAdjacentHTML('beforeend',`<div class="opts two"><button type="button" id="again">ลองราคาอื่น</button><button class="go" type="button" id="done">ไปต่อ ▶</button></div>`);
     document.getElementById('again').onclick=sell;
+    document.getElementById('done').onclick=()=>worth(price, profit);
+  });
+}
+
+/* ---------- 5. เกม ขั้นที่ 4 คุ้มไหม (ค่าเสียโอกาส, รุ่น 1.1) ---------- */
+const OC=80;   // ถ้าไม่ไปตลาด อยู่บ้านเก็บผักขายได้
+function worth(price, profit){
+  const econ=profit-OC, ok=econ>0?0:1;
+  show('เกม ขั้นที่ 4/4 คุ้มไหม', `
+    <h2>⚖️ ไปขายที่ตลาด คุ้มไหม</h2>
+    <div class="box">ราคาขวดละ <b>${price} บาท</b> วันนี้${profit>=0?'ได้กำไร <b>'+baht(profit)+'</b>':'<b>'+baht(profit)+'</b>'}<br>
+    แต่ถ้าไม่ไปตลาด อยู่บ้าน<b>เก็บผักขายได้ ${OC} บาท</b></div>
+    <p>การไปขายน้ำยาที่ตลาดวันนี้ คุ้มไหมคะ</p>
+    ${btns(['คุ้ม','ไม่คุ้ม'],'two')}<div id="fb"></div>`);
+  onPick(i=>{
+    S.worth=(S.worth||'')+(i===ok?'ถูก':'ผิด')+'@'+price;
+    app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    document.getElementById('fb').innerHTML=`<p class="fb ${i===ok?'ok':'no'}">${i===ok?'✅ ถูกต้องค่ะ':'ลองคิดอีกนิดนะคะ'}<br>
+      กำไรที่เห็น ${baht(profit)} − ค่าเสียโอกาส ${OC} บาท = <b>${econ>0?'เหลือ '+baht(econ):econ===0?'เท่ากันพอดี':'ขาด '+Math.abs(econ)+' บาท'}</b><br>
+      ${econ>0?'ไปขายที่ตลาดคุ้มกว่าอยู่บ้าน':'อยู่บ้านเก็บผักขายคุ้มกว่า'}</p>
+      <p class="note">ค่าเสียโอกาส = สิ่งที่ดีที่สุดที่ต้องยอมสละ เมื่อเลือกทำอีกอย่าง</p>`;
+    app.insertAdjacentHTML('beforeend',`<div class="opts two"><button type="button" id="again">ลองราคาอื่น</button><button class="go" type="button" id="done">ไปต่อ ▶</button></div>`);
+    document.getElementById('again').onclick=sell;
     document.getElementById('done').onclick=()=>{
-      show('พักสักครู่','<h2>เก่งมากค่ะ 👏</h2><p>เล่นเกมจบแล้ว ต่อไปขอให้ตอบคำถามชุดเดิมอีกครั้ง 5 ข้อนะคะ</p>');
+      show('พักสักครู่',`<h2>เก่งมากค่ะ 👏</h2><p>เล่นเกมจบแล้ว ต่อไปขอให้ตอบคำถามชุดเดิมอีกครั้ง ${QUIZ.length} ข้อนะคะ</p>`);
       next('ตอบคำถาม ▶',()=>quiz('post',0));
     };
   });
@@ -219,20 +270,26 @@ function feel(){
 const sum=a=>a.reduce((x,y)=>x+y,0);
 function finish(){
   const pre=sum(S.pre), post=sum(S.post), mins=Math.round((Date.now()-S.start)/600)/100;
+  const pre5=sum(S.pre.slice(0,5)), post5=sum(S.post.slice(0,5));
   const detail=[
+    'บท='+LESSON, 'รุ่น='+VERSION,
     'ก่อน='+S.preAns, 'หลัง='+S.postAns,
+    'คะแนน5ข้อเดิม(เทียบรุ่น1.0)='+pre5+'>'+post5,
+    'ค่าเสียโอกาส2ข้อ='+sum(S.pre.slice(5))+'>'+sum(S.post.slice(5)),
+    'คุ้มไหม='+(S.worth||'-'),
+    'รอครูสอน(นาที)='+S.waitMin, S.resumed?'กลับมาเล่นต่อ':'',
     'แยกต้นทุนถูก='+sum(S.sort)+'/4',
     'ต้นทุนต่อขวดตอบกี่ครั้ง='+S.cpuTries,
     'ราคาที่ลอง(ราคา:กำไร)='+S.prices.join(','),
     'ความพอใจ='+S.feel+'/5',
     'นาที='+mins, 'ฟังเสียง='+S.say, TEST?'ทดสอบ':''
   ].filter(Boolean).join(' | ');
-  const row={code:S.code, age:S.age, sex:S.sex, pre:pre+'/5', post:post+'/5', detail};
+  const row={code:S.code, age:S.age, sex:S.sex, pre:pre+'/'+QUIZ.length, post:post+'/'+QUIZ.length, detail};
   queue(row);
   show('จบเกม', `<h1>ขอบคุณมากค่ะ 🌿</h1>
-    <div class="box"><div class="row"><span>คะแนนก่อนเล่น</span><b>${pre} / 5</b></div>
-    <div class="row"><span>คะแนนหลังเล่น</span><b>${post} / 5</b></div></div>
-    <p>${post>pre?'เก่งขึ้นมากเลยค่ะ 👏':'ทำได้ดีมากค่ะ'} จำไว้นะคะ <b>ต้องรู้ต้นทุนก่อน แล้วค่อยตั้งราคา</b></p>
+    <div class="box"><div class="row"><span>คะแนนก่อนเรียน</span><b>${pre} / ${QUIZ.length}</b></div>
+    <div class="row"><span>คะแนนหลังเรียน</span><b>${post} / ${QUIZ.length}</b></div></div>
+    <p>${post>pre?'เก่งขึ้นมากเลยค่ะ 👏':'ทำได้ดีมากค่ะ'} จำไว้นะคะ <b>รู้ต้นทุนก่อนตั้งราคา และนับเวลาของเราด้วย</b></p>
     <p id="st" class="fb">⏳ กำลังส่งคำตอบ...</p>`);
   app.insertAdjacentHTML('beforeend','<div class="opts"><button type="button" id="newp">ให้คนต่อไปเล่น</button></div>');
   document.getElementById('newp').onclick=()=>location.reload();
@@ -258,7 +315,7 @@ async function flush(){
   }
 }
 
-welcome();
+(p=>p?resume(p):welcome())(loadProg());
 flush().catch(()=>{});   // ส่งคำตอบที่ค้างไว้ (ถ้ามี)
 </script>
 </body>
