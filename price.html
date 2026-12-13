@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เกมตั้งราคา น้ำยาสมุนไพร (บทที่ 2 รุ่น 1.0)</title>
+<title>เกมที่ 4 ราคานี้ดีจริงหรือ (น้ำยาซักผ้าสมุนไพร)</title>
 <meta name="theme-color" content="#1f7a3a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
@@ -37,19 +37,23 @@ label{font-family:Mitr,sans-serif}
 .row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}.row b{white-space:nowrap}
 .note{font-size:18px;color:var(--soft)}
 .hide{display:none}
+a.home{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:16px;background:var(--card);font-family:Mitr,sans-serif}
+.bar #where{flex:1;text-align:center}
 </style>
 </head>
 <body>
 <main>
-  <div class="bar"><span id="where">เกมตั้งราคา</span><button class="say" id="sayBtn" type="button">🔊 ฟังเสียงอ่าน</button></div>
+  <div class="bar"><a class="say home" id="home" href="./">🏠 เมนู</a><span id="where">เกมที่ 4 ราคานี้ดีจริงหรือ</span><button class="say" id="sayBtn" type="button">🔊 ฟังเสียงอ่าน</button></div>
   <div class="card" id="app" aria-live="polite"></div>
 </main>
 <script>
 /* ===== ลิงก์เว็บแอป Apps Script (ลงท้ายด้วย /exec) ใช้ชีตเดียวกับบทที่ 1 ===== */
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwr7RtA2WDubPtAuDDY8sGjkrWtd3Ck8NJj-6WDV9TjNn7DBevmmGFJP_8pWVetvVRd9w/exec';
 /* ======================================================= */
-const LESSON='Price', VERSION='1.0';
+const LESSON='Price', VERSION='1.1';   // 1.1 = เปลี่ยนสินค้าเป็นน้ำยาซักผ้าสมุนไพร ตัวเลขเดิม
 const TEST = /[?&]test=1/.test(location.search);
+const HOME = './'+(TEST?'?test=1':'');
+document.getElementById('home').href=HOME;
 const app = document.getElementById('app');
 const S = {start:Date.now(), pre:[], post:[], say:0, waitMin:0, floorTries:0, beTries:0, prices:[]};
 
@@ -90,12 +94,13 @@ const FACES=['<span>😟</span>น้อยที่สุด','<span>🙁</span
 /* ---------- 1. ต้อนรับและยินยอม ---------- */
 function welcome(){
   show('ยินดีต้อนรับ', `
-    <h1>เกมตั้งราคา<br>ร้านน้ำยาสมุนไพร 🏷️</h1>
+    <h1>เกมที่ 4<br>ราคานี้ดีจริงหรือ 🏷️</h1>
+    <p>ป้าทำน้ำยาซักผ้าสมุนไพรไปขาย ตั้งราคาเท่าไรดี ถูกไปก็ไม่เหลือ แพงไปก็ไม่มีคนซื้อ</p>
     <p>มี 4 ส่วน</p>
     <div class="box">1. ตอบคำถามสั้นๆ ${QUIZ.length} ข้อ<br>2. ฟังครูสอนเรื่องราคา<br>3. เล่นเกมตั้งราคาที่ตลาดนัด<br>4. ตอบคำถามเดิมอีกครั้ง</div>
     <p>คำตอบจะใช้ในงานวิจัยเท่านั้น <b>ไม่ต้องใส่ชื่อจริง</b> ใช้รหัสผู้เล่นแทน ตอบผิดได้ ไม่มีผลอะไร และหยุดเล่นเมื่อไรก็ได้</p>
     <p>ท่านยินดีร่วมเล่นและให้ใช้คำตอบในงานวิจัยไหมคะ</p>
-    <p class="note">Silver Econ Game บทที่ 2 Price · รุ่น 1.0</p>
+    <p class="note">Silver Econ Game เกมที่ 4 Price · รุ่น ${VERSION}</p>
     ${btns(['✅ ยินดีเข้าร่วม','ไม่ยินดี'],'two')}`);
   onPick(i=> i===0 ? profile() : show('ขอบคุณ','<h2>ขอบคุณค่ะ</h2><p>ไม่เป็นไรเลยค่ะ ปิดหน้านี้ได้เลย</p>'));
 }
@@ -104,7 +109,7 @@ function welcome(){
 function profile(){
   show('ข้อมูลผู้เล่น', `
     <h2>ข้อมูลผู้เล่น</h2>
-    <label for="code">รหัสผู้เล่น <span class="note">(ใช้รหัสเดิมจากบทที่ 1 เช่น A01)</span></label>
+    <label for="code">รหัสผู้เล่น <span class="note">(ใช้รหัสเดิมทุกเกม เช่น A01)</span></label>
     <input id="code" autocomplete="off" value="${TEST?'TEST':''}">
     <label for="age">อายุ (ปี)</label>
     <input id="age" type="number" inputmode="numeric" min="40" max="110">
@@ -164,7 +169,7 @@ const CPU=15, FIXED=50, MADE=20;
 function floor(){
   show('เกม ขั้นที่ 1/4 พื้นของราคา', `
     <h2>🧴 ราคาต่ำสุดที่ไม่ขาดทุน</h2>
-    <div class="box">น้ำยาล้างจาน 1 ขวด ต้นทุน <b>${CPU} บาท</b><br>(หัวเชื้อ 8 + สมุนไพร 2 + ขวด 4 + ฉลาก 1)</div>
+    <div class="box">น้ำยาซักผ้าสมุนไพร 1 ขวด ต้นทุน <b>${CPU} บาท</b><br>(หัวเชื้อ 8 + สมุนไพร 2 + ขวด 4 + ฉลาก 1)</div>
     <p>ขายขวดละเท่าไร จึง<b>ไม่ขาดทุน</b>ต่อขวด อย่างน้อยที่สุด</p>
     ${btns(['10 บาท','15 บาท','20 บาท'])}<div id="fb"></div>`);
   onPick((i,b)=>{
@@ -295,7 +300,8 @@ function finish(){
     <div class="row"><span>คะแนนหลังเรียน</span><b>${post} / ${QUIZ.length}</b></div></div>
     <p>${post>pre?'เก่งขึ้นมากเลยค่ะ 👏':'ทำได้ดีมากค่ะ'} จำไว้นะคะ <b>ราคาที่ดี อยู่เหนือต้นทุน ลูกค้ารู้สึกคุ้ม และเป็นธรรมกับทุกฝ่าย</b></p>
     <p id="st" class="fb">⏳ กำลังส่งคำตอบ...</p>`);
-  app.insertAdjacentHTML('beforeend','<div class="opts"><button type="button" id="newp">ให้คนต่อไปเล่น</button></div>');
+  app.insertAdjacentHTML('beforeend','<div class="opts"><button class="go" type="button" id="menu">🏠 กลับเมนู เล่นเกมอื่น</button><button type="button" id="newp">ให้คนต่อไปเล่น</button></div>');
+  document.getElementById('menu').onclick=()=>location.href=HOME;
   document.getElementById('newp').onclick=()=>location.reload();
   flush();
 }
