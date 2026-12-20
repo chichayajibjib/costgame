@@ -1,4 +1,4 @@
-# Silver Econ Game: ร้านน้ำยาสมุนไพร
+# Community Econ Game: ร้านน้ำยาสมุนไพร
 
 ลิงก์เดียว https://chichayajibjib.github.io/costgame/ เป็นเมนูเลือก 4 เกม (ต่อท้าย `?test=1` เพื่อซ้อม แถวในชีตจะมีคำว่า "ทดสอบ")
 
