@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ต้นทุนเห็ด คิดให้ครบ (เห็ดนางฟ้า)</title>
+<meta name="theme-color" content="#1f7a3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f8ec;--card:#fff;--ink:#1f2a16;--soft:#55624a;--leaf:#1f7a3a;--leafbg:#e2f3e4;--red:#b3261e;--redbg:#fde7e5;--line:#cfdcc4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:22px/1.6 Sarabun,"Noto Sans Thai",Tahoma,sans-serif}
+h1,h2,button,.big{font-family:Mitr,Sarabun,Tahoma,sans-serif;font-weight:500}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.2;margin:0 0 12px}
+h2{font-size:clamp(26px,5vw,34px);line-height:1.3;margin:0 0 14px}
+p{margin:0 0 14px}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;color:var(--soft);font-size:18px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,4vw,34px)}
+button{font-size:24px;min-height:66px;padding:10px 22px;border-radius:16px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;line-height:1.3;width:100%}
+button.go{background:var(--leaf);border-color:var(--leaf);color:#fff}
+button.say{width:auto;min-height:48px;font-size:18px;padding:4px 16px;border-width:2px}
+button:focus-visible{outline:4px solid #f2b705;outline-offset:3px}
+.opts{display:grid;gap:14px;margin-top:16px}
+.two{grid-template-columns:1fr 1fr}
+.faces{grid-template-columns:repeat(5,1fr)}.faces button{padding:6px;font-size:18px}.faces span{display:block;font-size:34px}
+input{display:block;width:100%;font-size:26px;min-height:64px;padding:8px 14px;margin:6px 0 16px;border:3px solid var(--ink);border-radius:14px;font-family:inherit}
+label{font-family:Mitr,sans-serif}
+.fb{margin-top:18px;padding:16px 20px;border-radius:16px}
+.fb.ok{background:var(--leafbg);border:2px solid var(--leaf)}
+.fb.no{background:var(--redbg);border:2px solid var(--red)}
+.box{background:var(--bg);border-radius:16px;padding:14px 18px;margin:12px 0;font-size:22px}
+.big{font-size:clamp(30px,6vw,40px)}
+.pos{color:var(--leaf)}.neg{color:var(--red)}
+.row{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}.row b{white-space:nowrap}
+.note{font-size:18px;color:var(--soft)}
+.hide{display:none}
+a.home{display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:16px;background:var(--card);font-family:Mitr,sans-serif}
+.bar #where{flex:1;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><a class="say home" id="home" href="./">🏠 เมนู</a><span id="where">ต้นทุนเห็ด คิดให้ครบ</span><button class="say" id="sayBtn" type="button">🔊 ฟังเสียงอ่าน</button></div>
+  <div class="card" id="app" aria-live="polite"></div>
+</main>
+<script>
+/* ===== ลิงก์เว็บแอป Apps Script (ลงท้ายด้วย /exec) ใช้ชีตเดียวกับทุกเกม ===== */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwr7RtA2WDubPtAuDDY8sGjkrWtd3Ck8NJj-6WDV9TjNn7DBevmmGFJP_8pWVetvVRd9w/exec';
+/* ===================================================== */
+const LESSON='Mushroom', VERSION='1.0', PROGKEY='mushprog';
+const TEST = /[?&]test=1/.test(location.search);
+const HOME = './'+(TEST?'?test=1':'');
+document.getElementById('home').href=HOME;
+const app = document.getElementById('app');
+const S = {start:Date.now(), pre:[], post:[], say:0, waitMin:0, tries:{}};
+
+/* แบบทดสอบ 16 ข้อ ตรงกับเครื่องมือวิจัยส่วนที่ 2 (ตัวเลขเป็นตัวอย่างสมมติ) */
+const QUIZ = [
+  {q:'ข้อใดเป็น<b>ต้นทุนคงที่</b>ของการเพาะเห็ด (จ่ายเท่าเดิม ไม่ว่าทำก้อนมากหรือน้อย)', o:['ถุงพลาสติกใส่ก้อนเชื้อ','หม้อนึ่งก้อนเชื้อและโรงเรือน','หัวเชื้อเห็ด','ขี้เลื่อย'], a:1},
+  {q:'ข้อใดเป็น<b>ต้นทุนผันแปร</b> (ยิ่งทำก้อนมาก ยิ่งจ่ายมาก)', o:['ค่าสร้างโรงเรือน','ค่าหม้อนึ่ง','ถุง คอขวด และจุกสำลีของก้อนเชื้อ','ค่าชั้นวางก้อนเชื้อ'], a:2},
+  {q:'ก้อนเชื้อ 1 ก้อน ใช้ขี้เลื่อยและอาหารเสริม 2 บาท ถุงและคอขวด 2 บาท หัวเชื้อ 2 บาท ฟืน/แก๊ส 1 บาท ค่าน้ำค่าไฟ 1 บาท ต้นทุนต่อก้อนเท่าไร', o:['6 บาท','7 บาท','8 บาท','10 บาท'], a:2},
+  {q:'ทำก้อนเชื้อ 100 ก้อน ต้นทุนรวม 800 บาท แต่เสีย 20 ก้อน เหลือก้อนที่ใช้ได้ 80 ก้อน ต้นทุนจริงต่อก้อนที่ใช้ได้เท่าไร', o:['8 บาท','9 บาท','10 บาท','12 บาท'], a:2},
+  {q:'ป้าใช้ฟางจากนาตัวเองคลุมโรงเรือน ถ้าขายฟางนั้นจะได้ 50 บาท ควรคิดค่าฟางเป็นต้นทุนไหม', o:['ไม่ต้องคิด เพราะไม่ได้จ่ายเงิน','ควรคิด เพราะถ้าไม่ใช้ก็ขายได้','คิดเฉพาะเมื่อฟางหมด','คิดครึ่งเดียว'], a:1},
+  {q:'ลุงใช้เวลา 1 วันรดน้ำและเก็บเห็ด แทนการไปรับจ้างได้ 300 บาท เงิน 300 บาทนี้เรียกว่าอะไร', o:['กำไร','ต้นทุนคงที่','ต้นทุนค่าเสียโอกาส','รายได้'], a:2},
+  {q:'ข้อใดคือวิธีคิด<b>กำไร</b>ที่ถูกต้อง', o:['ยอดขาย = กำไร','กำไร = ยอดขาย − ต้นทุนทั้งหมด','กำไร = ราคา × จำนวน','กำไร = ต้นทุน − ยอดขาย'], a:1},
+  {q:'ขายเห็ดได้ 10 กิโลกรัม กิโลกรัมละ 60 บาท ต้นทุนทั้งหมด 450 บาท ได้กำไรเท่าไร', o:['150 บาท','450 บาท','600 บาท','1,050 บาท'], a:0},
+  {q:'แม่ค้า ก ขายเห็ดได้วันละ 1,000 บาท แม่ค้า ข ขายได้วันละ 600 บาท ข้อใดถูก', o:['ก ได้กำไรมากกว่าแน่นอน','ข ได้กำไรมากกว่าแน่นอน','ยังบอกไม่ได้ ต้องรู้ต้นทุนของแต่ละคนก่อน','ได้กำไรเท่ากัน'], a:2},
+  {q:'<b>จุดคุ้มทุน</b>หมายถึงอะไร', o:['จุดที่ขายได้มากที่สุด','จุดที่ยอดขายเท่ากับต้นทุนทั้งหมด ไม่กำไรไม่ขาดทุน','จุดที่ราคาสูงที่สุด','จุดที่เริ่มขาดทุน'], a:1},
+  {q:'ต้นทุนคงที่ต่อรอบ 100 บาท ต้นทุนผันแปรกิโลกรัมละ 40 บาท ขายกิโลกรัมละ 60 บาท ต้องขายกี่กิโลกรัมจึงคุ้มทุน', o:['2 กิโลกรัม','5 กิโลกรัม','10 กิโลกรัม','25 กิโลกรัม'], a:1},
+  {q:'ต้นทุนเห็ดกิโลกรัมละ 40 บาท ราคาขาย<b>ต่ำสุด</b>ที่ไม่ขาดทุนคือเท่าไร', o:['30 บาท','35 บาท','40 บาท','ราคาเท่าไรก็ได้ถ้าขายหมด'], a:2},
+  {q:'ถ้าขึ้นราคาเห็ดจากกิโลกรัมละ 60 เป็น 80 บาท โดยทั่วไปลูกค้าจะทำอย่างไร', o:['ซื้อมากขึ้น','ซื้อน้อยลง','ซื้อเท่าเดิมเสมอ','ไม่มีผลใดๆ'], a:1},
+  {q:'ตอนเย็นเห็ดสดเหลือ 3 กิโลกรัม พรุ่งนี้จะเสีย ทางเลือกใดดีที่สุด', o:['เก็บไว้ขายราคาเต็มพรุ่งนี้','ลดราคาขายให้หมด หรือนำไปแปรรูป','ทิ้งไป','แจกฟรีทั้งหมดทุกครั้ง'], a:1},
+  {q:'เห็ดสด 1 กิโลกรัม ขายได้ 60 บาท ถ้าทำแหนมเห็ดขายได้ 150 บาท มีค่าเครื่องปรุงและบรรจุภัณฑ์ 60 บาท ทางใดเหลือเงินมากกว่า', o:['ขายสด (60 บาท)','แปรรูป (เหลือ 90 บาท)','ได้เท่ากัน','บอกไม่ได้'], a:1},
+  {q:'ข้อใดคือ<b>ราคาที่เป็นธรรม</b>', o:['ตั้งให้สูงที่สุดเท่าที่ทำได้','ตั้งต่ำกว่าต้นทุนเพื่อให้ขายได้','ครอบคลุมต้นทุนทั้งหมด มีกำไรพอเหมาะ และลูกค้ายอมรับได้','ตั้งตามคนอื่นโดยไม่ดูต้นทุน'], a:2},
+];
+/* ---------- เครื่องมือ ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function show(where, html){
+  document.getElementById('where').textContent = where;
+  app.innerHTML = html; window.scrollTo(0,0);
+  try{ window.speechSynthesis && window.speechSynthesis.cancel() }catch(e){}
+}
+function btns(list, cls){return `<div class="opts ${cls||''}">`+list.map((t,i)=>`<button type="button" data-i="${i}">${t}</button>`).join('')+'</div>'}
+function onPick(fn){app.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>fn(+b.dataset.i,b))}
+function next(label, fn){app.insertAdjacentHTML('beforeend',`<div class="opts"><button class="go" id="nx" type="button">${label||'ไปต่อ ▶'}</button></div>`);document.getElementById('nx').onclick=fn}
+document.getElementById('sayBtn').onclick=()=>{
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel(); S.say++;
+  const u=new SpeechSynthesisUtterance(app.innerText.replace(/[▶🔊]/g,''));
+  u.lang='th-TH'; u.rate=.85; window.speechSynthesis.speak(u);
+};
+const baht = n => (n<0?'ขาดทุน ':'')+Math.abs(n).toLocaleString('th-TH')+' บาท';
+const FACES=['<span>😟</span>น้อยที่สุด','<span>🙁</span>น้อย','<span>😐</span>ปานกลาง','<span>🙂</span>มาก','<span>😄</span>มากที่สุด'];
+
+/* ---------- 1. ต้อนรับและยินยอม ---------- */
+function welcome(){
+  show('ยินดีต้อนรับ', `
+    <h1>ต้นทุนเห็ด<br>คิดให้ครบ 🍄</h1>
+    <p>ป้าแก้วเพาะเห็ดนางฟ้าขายที่บ้านกิ่วกอก ขายได้ทุกวัน แต่ไม่แน่ใจว่ากำไรจริงหรือเปล่า มาช่วยป้าแก้วคิดกันค่ะ</p>
+    <p>มี 4 ส่วน</p>
+    <div class="box">1. ตอบคำถามสั้นๆ ${QUIZ.length} ข้อ<br>2. ฟังครูสอนเรื่องต้นทุนการเพาะเห็ด<br>3. เล่นเกม 4 ด่าน<br>4. ตอบคำถามเดิมอีกครั้ง และบอกความพึงพอใจ</div>
+    <p>คำตอบจะใช้ในงานวิจัยเท่านั้น <b>ไม่ต้องใส่ชื่อจริง</b> ใช้รหัสผู้เล่นแทน ข้ามข้อที่ไม่อยากตอบได้โดยกด "ไม่แน่ใจ" ตอบผิดได้ ไม่มีผลอะไร และหยุดเล่นเมื่อไรก็ได้</p>
+    <p>ท่านยินดีร่วมเล่นและให้ใช้คำตอบในงานวิจัยไหมคะ</p>
+    <p class="note">Community Econ Game · เกมเห็ดนางฟ้า · รุ่น ${VERSION}</p>
+    ${btns(['✅ ยินดีเข้าร่วม','ไม่ยินดี'],'two')}`);
+  onPick(i=> i===0 ? profile() : show('ขอบคุณ','<h2>ขอบคุณค่ะ</h2><p>ไม่เป็นไรเลยค่ะ ปิดหน้านี้ได้เลย</p>'));
+}
+
+/* ---------- 2. ข้อมูลผู้เล่น ---------- */
+function profile(){
+  show('ข้อมูลผู้เล่น', `
+    <h2>ข้อมูลผู้เล่น</h2>
+    <label for="code">รหัสผู้เล่น <span class="note">(รหัสที่ผู้ช่วยวิจัยให้ เช่น M01)</span></label>
+    <input id="code" autocomplete="off" value="${TEST?'TEST':''}">
+    <label for="age">อายุ (ปี)</label>
+    <input id="age" type="number" inputmode="numeric" min="18" max="110">
+    <label>เพศ</label>
+    ${btns(['ชาย','หญิง','ไม่ระบุ'])}
+    <p class="fb no hide" id="err"></p>`);
+  let sex='';
+  onPick((i,b)=>{sex=['ชาย','หญิง','ไม่ระบุ'][i];app.querySelectorAll('.opts button').forEach(x=>x.classList.toggle('go',x===b))});
+  next('เริ่มเลย ▶',()=>{
+    const code=document.getElementById('code').value.trim().toUpperCase(), age=document.getElementById('age').value.trim();
+    const err=document.getElementById('err');
+    if(!code||!age||!sex){err.textContent='กรุณาใส่รหัสผู้เล่น อายุ และเลือกเพศ ให้ครบก่อนนะคะ';err.classList.remove('hide');return}
+    if(+age<18){err.textContent='เกมนี้สำหรับผู้มีอายุ 18 ปีขึ้นไปค่ะ';err.classList.remove('hide');return}
+    Object.assign(S,{code,age,sex}); quiz('pre',0);
+  });
+}
+
+/* ---------- 3. แบบทดสอบก่อน-หลัง ---------- */
+function quiz(phase,n){
+  if(n>=QUIZ.length){ return phase==='pre' ? (saveProg(), pause()) : feel() }
+  const q=QUIZ[n];
+  show((phase==='pre'?'คำถามก่อนเรียน':'คำถามหลังเรียน')+` ข้อ ${n+1}/${QUIZ.length}`, `
+    <h2>ข้อ ${n+1}</h2><p class="big" style="font-size:24px">${q.q}</p>
+    ${btns([...q.o,'ไม่แน่ใจ'])}`);
+  onPick(i=>{ S[phase][n] = (i===q.a?1:0); S[phase+'Ans']=(S[phase+'Ans']||'')+(i<q.o.length?i+1:'?'); quiz(phase,n+1) });
+}
+
+/* ---------- หยุดรอครูสอน ---------- */
+function pause(){
+  S.pauseAt=Date.now();
+  show('หยุดรอครูสอน', `
+    <h1>เก่งมากค่ะ 👏</h1>
+    <p>ตอบคำถามก่อนเรียนครบแล้ว</p>
+    <div class="box big" style="font-size:28px">✋ วางมือถือไว้ก่อน<br>ฟังครูสอนเรื่องต้นทุนการเพาะเห็ด</div>
+    <p class="note">ไม่ต้องปิดหน้านี้ ถ้าหน้าจอดับหรือเผลอปิด เปิดลิงก์เดิมอีกครั้ง จะกลับมาที่หน้านี้ได้</p>
+    <p class="note">ถ้าเรียนเองที่บ้าน กดปุ่มด้านล่างได้เลย</p>`);
+  next('ครูสอนเสร็จแล้ว ไปเล่นเกม ▶',()=>{ S.waitMin=Math.round((Date.now()-S.pauseAt)/600)/100; clearProg(); sortCost() });
+}
+function saveProg(){try{localStorage.setItem(PROGKEY,JSON.stringify({t:Date.now(),S}))}catch(e){}}
+function clearProg(){try{localStorage.removeItem(PROGKEY)}catch(e){}}
+function loadProg(){try{const p=JSON.parse(localStorage.getItem(PROGKEY)||'null');return p&&Date.now()-p.t<6*3600e3?p:null}catch(e){return null}}
+function resume(p){
+  show('เล่นต่อ', `<h2>มีการเล่นที่ค้างไว้</h2>
+    <div class="box">รหัสผู้เล่น <b>${esc(p.S.code)}</b><br>ตอบคำถามก่อนเรียนแล้ว</div>
+    <p>เล่นต่อจากเดิมไหมคะ</p>${btns(['✅ เล่นต่อจากเดิม','เริ่มใหม่ (คนใหม่)'],'two')}`);
+  onPick(i=>{ if(i===0){ Object.assign(S,p.S); S.resumed=1; pause() } else { clearProg(); welcome() } });
+}
+function toPost(){
+  show('พักสักครู่',`<h2>เก่งมากค่ะ 👏</h2><p>เล่นเกมจบแล้ว ต่อไปขอให้ตอบคำถามชุดเดิมอีกครั้ง ${QUIZ.length} ข้อนะคะ</p>`);
+  next('ตอบคำถาม ▶',()=>quiz('post',0));
+}
+/* ข้อคำถามแบบเลือกตอบในเกม: ตอบผิดลองใหม่ได้ นับจำนวนครั้ง */
+function ask(key, where, html, opts, ans, okMsg, noMsg, then, cls){
+  show(where, html + btns(opts, cls) + '<div id="fb"></div>');
+  S.tries[key]=0;
+  onPick((i,b)=>{
+    S.tries[key]++;
+    const fb=document.getElementById('fb');
+    if(i===ans){ app.querySelectorAll('.opts button').forEach(x=>x.disabled=true); fb.innerHTML='<p class="fb ok">✅ ถูกต้องค่ะ '+okMsg+'</p>'; next('',then) }
+    else { b.disabled=true; fb.innerHTML='<p class="fb no">'+(typeof noMsg==='function'?noMsg(i):noMsg)+'</p>' }
+  });
+}
+
+/* ---------- ความพึงพอใจ 8 ข้อ (ตรงกับเครื่องมือส่วนที่ 4) ---------- */
+const SAT=['เกมเข้าใจง่าย ตัวหนังสือและภาพชัดเจน','ตัวอย่างในเกมเหมือนการเพาะเห็ดจริงของฉัน','เกมช่วยให้ฉันเห็นต้นทุนที่เคยมองข้าม','เกมช่วยให้ฉันตั้งราคาได้มั่นใจขึ้น','ฉันเล่นเกมได้เอง หรือมีคนช่วยเพียงพอ','เวลาที่ใช้เล่นเกมเหมาะสม','ฉันสนุกและอยากเล่นอีก','ฉันจะนำความรู้จากเกมไปใช้กับการขายเห็ดจริง'];
+S.sat=[];
+function feel(n=0){
+  if(n>=SAT.length) return finish();
+  show(`ความพึงพอใจ ข้อ ${n+1}/${SAT.length}`, `<h2>${SAT[n]}</h2><p class="note">ท่านเห็นด้วยแค่ไหนคะ</p>${btns(FACES,'faces')}`);
+  onPick(i=>{S.sat[n]=i+1; feel(n+1)});
+}
+
+/* ---------- ส่งข้อมูล ---------- */
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function finish(){
+  const pre=sum(S.pre), post=sum(S.post), mins=Math.round((Date.now()-S.start)/600)/100;
+  const detail=[
+    'บท='+LESSON, 'รุ่น='+VERSION,
+    'ก่อน='+S.preAns, 'หลัง='+S.postAns,
+    ...Object.keys(S.tries).map(k=>k+'ตอบกี่ครั้ง='+S.tries[k]),
+    ...extraDetail(),
+    'ความพอใจ='+S.sat.join(''), 'ความพอใจเฉลี่ย='+(sum(S.sat)/S.sat.length).toFixed(2),
+    'รอครูสอน(นาที)='+S.waitMin, S.resumed?'กลับมาเล่นต่อ':'',
+    'นาที='+mins, 'ฟังเสียง='+S.say, TEST?'ทดสอบ':''
+  ].filter(Boolean).join(' | ');
+  const row={code:S.code, age:S.age, sex:S.sex, pre:pre+'/'+QUIZ.length, post:post+'/'+QUIZ.length, detail};
+  queue(row);
+  show('จบเกม', `<h1>ขอบคุณมากค่ะ 🍄</h1>
+    <div class="box"><div class="row"><span>คะแนนก่อนเรียน</span><b>${pre} / ${QUIZ.length}</b></div>
+    <div class="row"><span>คะแนนหลังเรียน</span><b>${post} / ${QUIZ.length}</b></div></div>
+    <p>${post>pre?'เก่งขึ้นมากเลยค่ะ 👏':'ทำได้ดีมากค่ะ'} จำไว้นะคะ <b>นับต้นทุนให้ครบ ทั้งเงินที่จ่าย ของที่มีเอง แรงของเรา และก้อนที่เสีย แล้วตั้งราคาไม่ต่ำกว่าต้นทุน</b></p>
+    <p id="st" class="fb">⏳ กำลังส่งคำตอบ...</p>`);
+  app.insertAdjacentHTML('beforeend','<div class="opts"><button class="go" type="button" id="menu">🏠 กลับเมนู</button><button type="button" id="newp">ให้คนต่อไปเล่น</button></div>');
+  document.getElementById('menu').onclick=()=>location.href=HOME;
+  document.getElementById('newp').onclick=()=>location.reload();
+  flush();
+}
+
+/* ---------- ด่าน 1 นักสืบต้นทุนก้อนเชื้อ: แยกต้นทุนคงที่/ผันแปร ---------- */
+const ITEMS=[
+  ['🏠 โรงเรือนเพาะเห็ด',0,'สร้างครั้งเดียว ใช้ได้หลายรอบ ทำก้อนมากหรือน้อยก็จ่ายเท่าเดิม'],
+  ['🪵 ขี้เลื่อยและรำ',1,'ยิ่งทำก้อนมาก ยิ่งต้องใช้มาก'],
+  ['🛍️ ถุง คอขวด และจุกสำลี',1,'ใช้ก้อนละ 1 ชุด ยิ่งทำมากยิ่งจ่ายมาก'],
+  ['♨️ หม้อนึ่งก้อนเชื้อ',0,'ซื้อครั้งเดียว ใช้ได้หลายปี'],
+  ['🧫 หัวเชื้อเห็ด',1,'ทุกก้อนต้องหยอดหัวเชื้อ ยิ่งทำมากยิ่งจ่ายมาก'],
+];
+S.sort=[];
+function sortCost(n=0){
+  if(n>=ITEMS.length) return perBag();
+  const it=ITEMS[n];
+  show(`ด่าน 1/4 นักสืบต้นทุนก้อนเชื้อ (${n+1}/${ITEMS.length})`, `
+    <h2>🔍 สิ่งนี้เป็นต้นทุนแบบไหน</h2>
+    <div class="box big">${it[0]}</div>
+    ${btns(['🔒 ต้นทุนคงที่<br>(จ่ายเท่าเดิม)','📦 ต้นทุนผันแปร<br>(ทำมากจ่ายมาก)'],'two')}<div id="fb"></div>`);
+  onPick(i=>{
+    if(S.sort.length===n) S.sort.push(i===it[1]?1:0);
+    app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    document.getElementById('fb').innerHTML=`<p class="fb ${i===it[1]?'ok':'no'}">${i===it[1]?'✅ ถูกต้องค่ะ':'ยังไม่ใช่ค่ะ คำตอบคือ <b>'+['ต้นทุนคงที่','ต้นทุนผันแปร'][it[1]]+'</b>'} เพราะ${it[2]}</p>`;
+    next('',()=>sortCost(n+1));
+  });
+}
+function perBag(){
+  ask('ต้นทุนต่อก้อน','ด่าน 1/4 ต้นทุนต่อก้อน', `
+    <h2>🧮 ก้อนเชื้อ 1 ก้อน ต้นทุนเท่าไร</h2>
+    <div class="box">
+      <div class="row"><span>🪵 ขี้เลื่อยและอาหารเสริม</span><b>2 บาท</b></div>
+      <div class="row"><span>🛍️ ถุงและคอขวด</span><b>2 บาท</b></div>
+      <div class="row"><span>🧫 หัวเชื้อ</span><b>2 บาท</b></div>
+      <div class="row"><span>🔥 ฟืน/แก๊สนึ่ง</span><b>1 บาท</b></div>
+      <div class="row"><span>💧 ค่าน้ำค่าไฟ</span><b>1 บาท</b></div>
+    </div>`, ['6 บาท','8 บาท','10 บาท'], 1,
+    '2 + 2 + 2 + 1 + 1 = <b>8 บาท</b> ต่อก้อน',
+    'ลองบวกให้ครบทั้ง 5 แถวอีกครั้งนะคะ', ()=>hidden1());
+}
+
+/* ---------- ด่าน 2 ต้นทุนที่มองไม่เห็น ---------- */
+const HID=[
+  ['🌾 ฟางจากนาของป้าเอง ใช้คลุมโรงเรือน',1,'ไม่ได้จ่ายเงิน แต่ถ้าขายฟางจะได้ 50 บาท'],
+  ['🧫 หัวเชื้อ ซื้อจากศูนย์',0,'จ่ายเงินซื้อ เห็นชัด'],
+  ['🙋‍♀️ แรงของป้ารดน้ำ เก็บเห็ด ทุกเช้า',1,'ไม่ได้จ่ายใคร แต่ถ้าไปรับจ้างได้วันละ 300 บาท'],
+  ['🦠 ก้อนเชื้อที่ขึ้นราเขียว ต้องทิ้ง',1,'เสียเงินทำไปแล้ว แต่ไม่ได้เห็ด ทำให้ก้อนที่ดีต้องแบกต้นทุนเพิ่ม'],
+];
+S.hid=[];
+function hidden1(n=0){
+  if(n>=HID.length) return lostBags();
+  const it=HID[n];
+  show(`ด่าน 2/4 ต้นทุนที่มองไม่เห็น (${n+1}/${HID.length})`, `
+    <h2>👀 ป้าแก้วนับสิ่งนี้เป็นต้นทุนหรือยัง</h2>
+    <div class="box big">${it[0]}</div>
+    ${btns(['💵 จ่ายเป็นเงิน<br>(มองเห็น)','👻 ต้นทุนแฝง<br>(มักลืมนับ)'],'two')}<div id="fb"></div>`);
+  onPick(i=>{
+    if(S.hid.length===n) S.hid.push(i===it[1]?1:0);
+    app.querySelectorAll('.opts button').forEach(b=>b.disabled=true);
+    document.getElementById('fb').innerHTML=`<p class="fb ${i===it[1]?'ok':'no'}">${i===it[1]?'✅ ถูกต้องค่ะ':'ยังไม่ใช่ค่ะ คำตอบคือ <b>'+['จ่ายเป็นเงิน','ต้นทุนแฝง'][it[1]]+'</b>'} เพราะ${it[2]}</p>`;
+    next('',()=>hidden1(n+1));
+  });
+}
+function lostBags(){
+  ask('ก้อนเสีย','ด่าน 2/4 ก้อนเสีย', `
+    <h2>🦠 ป้าทำก้อนเชื้อ 100 ก้อน ต้นทุนรวม 800 บาท<br>แต่เสีย 20 ก้อน เหลือที่ออกดอกได้ 80 ก้อน</h2>
+    <p>ต้นทุนจริงต่อก้อนที่ใช้ได้ เท่ากับเท่าไรคะ</p>`, ['8 บาท','10 บาท','12 บาท'], 1,
+    '800 ÷ 80 = <b>10 บาท</b> ต่อก้อน<br>ก้อนที่เสียทำให้ต้นทุนก้อนที่ดีสูงขึ้น 2 บาท',
+    i=> i===0 ? '8 บาทคือคิดจาก 100 ก้อน แต่ใช้ได้จริงแค่ 80 ก้อนค่ะ ลองหาร 800 ด้วย 80 นะคะ' : 'ลองหาร 800 ด้วย 80 อีกครั้งนะคะ',
+    profit1);
+}
+
+/* ---------- ด่าน 3 ขายดีหรือกำไรจริง ---------- */
+function profit1(){
+  ask('สองแม่ค้า','ด่าน 3/4 ขายดีหรือกำไรจริง', `
+    <h2>🧺 สองแม่ค้าที่ตลาดแม่จริม</h2>
+    <div class="box"><b>แม่ค้า ก</b> ขายเห็ดได้วันละ 1,000 บาท<br><b>แม่ค้า ข</b> ขายได้วันละ 600 บาท</div>
+    <p>ใครได้กำไรมากกว่ากันคะ</p>`, ['แม่ค้า ก','แม่ค้า ข','ยังบอกไม่ได้'], 2,
+    'ต้องรู้ต้นทุนก่อน ถ้าแม่ค้า ก ต้นทุน 950 บาท จะเหลือแค่ 50 บาท แต่ถ้าแม่ค้า ข ต้นทุน 300 บาท จะเหลือ 300 บาท<br><b>ยอดขายไม่ใช่กำไร</b>',
+    'ลองคิดอีกนิดค่ะ เรารู้ยอดขาย แต่ยังไม่รู้ต้นทุนของแต่ละคนเลยนะคะ', breakEven);
+}
+S.sell=[];
+function breakEven(){
+  show('ด่าน 3/4 จุดคุ้มทุน', `
+    <h2>⚖️ ป้าแก้วขายเห็ดที่ตลาด 1 วัน ต้องขายกี่กิโล</h2>
+    <div class="box">
+      <div class="row"><span>ค่ารถและค่าที่ตลาด (ต้นทุนคงที่)</span><b>100 บาท/วัน</b></div>
+      <div class="row"><span>ต้นทุนเห็ด (ต้นทุนผันแปร)</span><b>40 บาท/กก.</b></div>
+      <div class="row"><span>ราคาขาย</span><b>60 บาท/กก.</b></div>
+    </div>
+    <p>ลองเลือกว่าวันนี้ขายได้กี่กิโล</p>
+    ${btns(['3 กก.','5 กก.','10 กก.'],'')}`);
+  onPick(i=>{
+    const q=[3,5,10][i], inc=60*q, cost=100+40*q, pr=inc-cost;
+    S.sell.push(q+':'+pr);
+    show('ด่าน 3/4 ผลการขาย', `
+      <h2>ขายได้ ${q} กิโลกรัม</h2>
+      <div class="box">
+        <div class="row"><span>รายได้ (60 × ${q})</span><b>${baht(inc)}</b></div>
+        <div class="row"><span>ต้นทุน (100 + 40 × ${q})</span><b>${baht(cost)}</b></div>
+        <div class="row"><span><b>กำไร</b></span><b class="${pr>0?'pos':pr<0?'neg':''}">${pr===0?'0 บาท (เท่าทุน)':baht(pr)}</b></div>
+      </div>
+      <p class="fb ${pr>0?'ok':'no'}">${pr>0?'ได้กำไรแล้วค่ะ':pr===0?'<b>นี่คือจุดคุ้มทุน</b> ไม่กำไร ไม่ขาดทุน':'ขายน้อยเกินไป ยังไม่พอค่ารถและค่าที่'}</p>`);
+    app.insertAdjacentHTML('beforeend',`<div class="opts two"><button type="button" id="again">ลองจำนวนอื่น</button><button class="go" type="button" id="done">ไปต่อ ▶</button></div>`);
+    document.getElementById('again').onclick=breakEven;
+    document.getElementById('done').onclick=beQ;
+  });
+}
+function beQ(){
+  ask('จุดคุ้มทุน','ด่าน 3/4 จุดคุ้มทุน', `
+    <h2>ป้าแก้วต้องขายอย่างน้อยกี่กิโลกรัม จึงไม่ขาดทุน</h2>
+    <div class="box">ขายได้กำไรกิโลละ 60 − 40 = 20 บาท<br>ต้องเอากำไรนี้ไปจ่ายค่ารถและค่าที่ 100 บาท</div>`,
+    ['3 กก.','5 กก.','10 กก.'], 1,
+    '100 ÷ 20 = <b>5 กิโลกรัม</b> คือจุดคุ้มทุน ขายเกินจากนี้จึงเป็นกำไร',
+    'ลองหาร 100 ด้วย 20 นะคะ', price1);
+}
+
+/* ---------- ด่าน 4 ราคานี้ดีจริงหรือ ---------- */
+const DEMAND={35:30,45:25,60:15,80:6};
+S.prices=[];
+function price1(){
+  show('ด่าน 4/4 ตั้งราคา', `
+    <h2>🏷️ ป้าแก้วจะขายเห็ดกิโลละเท่าไรดี</h2>
+    <div class="box">ต้นทุนเห็ดกิโลละ <b>40 บาท</b> ค่ารถและค่าที่ <b>100 บาท</b><br>ยิ่งราคาสูง ลูกค้ายิ่งซื้อน้อย</div>
+    ${btns(['35 บาท','45 บาท','60 บาท','80 บาท'],'two')}`);
+  onPick(i=>{
+    const p=[35,45,60,80][i], q=DEMAND[p], pr=(p-40)*q-100;
+    S.prices.push(p+':'+pr);
+    show('ด่าน 4/4 ผลการขาย', `
+      <h2>ขายกิโลละ ${p} บาท</h2>
+      <div class="box">
+        <div class="row"><span>ลูกค้าซื้อ</span><b>${q} กก.</b></div>
+        <div class="row"><span>รายได้ (${p} × ${q})</span><b>${baht(p*q)}</b></div>
+        <div class="row"><span>ต้นทุน (100 + 40 × ${q})</span><b>${baht(100+40*q)}</b></div>
+        <div class="row"><span><b>กำไร</b></span><b class="${pr>=0?'pos':'neg'}">${baht(pr)}</b></div>
+      </div>
+      <p class="fb ${pr>150?'ok':'no'}">${p<40?'ขายได้มากที่สุด แต่<b>ราคาต่ำกว่าต้นทุน</b> ยิ่งขายยิ่งขาดทุน':p===45?'ขายได้มาก แต่กำไรต่อกิโลน้อยเกินไป':p===80?'ได้กิโลละมาก แต่ลูกค้าซื้อน้อยลงมาก':'ราคานี้ครอบคลุมต้นทุน ลูกค้ายังซื้อพอสมควร กำไรดีที่สุด'}</p>`);
+    app.insertAdjacentHTML('beforeend',`<div class="opts two"><button type="button" id="again">ลองราคาอื่น</button><button class="go" type="button" id="done">ไปต่อ ▶</button></div>`);
+    document.getElementById('again').onclick=price1;
+    document.getElementById('done').onclick=leftover;
+  });
+}
+function leftover(){
+  ask('เห็ดเหลือ','ด่าน 4/4 เห็ดเหลือ', `
+    <h2>🌇 ตอนเย็น เห็ดสดเหลือ 3 กิโลกรัม พรุ่งนี้จะเสีย ป้าแก้วควรทำอย่างไร</h2>`,
+    ['เก็บไว้ขายราคาเต็มพรุ่งนี้','ลดราคาขายให้หมด หรือนำไปแปรรูป','ทิ้งไป'], 1,
+    'เห็ดสดเก็บได้สั้น ถ้าเสียจะได้ 0 บาท <b>ลดราคาหรือแปรรูป</b> ยังได้เงินกลับมาบ้าง',
+    i=> i===0 ? 'พรุ่งนี้เห็ดจะเสีย ขายราคาเต็มไม่ได้แล้วค่ะ ลองใหม่นะคะ' : 'ทิ้งไปจะได้ 0 บาทเลยค่ะ ลองใหม่นะคะ', process1);
+}
+function process1(){
+  ask('แปรรูป','ด่าน 4/4 แปรรูปเพิ่มมูลค่า', `
+    <h2>🥢 เห็ด 1 กิโลกรัม ทางไหนเหลือเงินมากกว่า</h2>
+    <div class="box"><b>ทาง ก</b> ขายเห็ดสด ได้ 60 บาท</div>
+    <div class="box"><b>ทาง ข</b> ทำแหนมเห็ด ขายได้ 150 บาท แต่จ่ายค่าเครื่องปรุงและบรรจุภัณฑ์ 60 บาท</div>`,
+    ['ทาง ก ขายสด','ทาง ข แปรรูป'], 1,
+    'ทาง ข เหลือ 150 − 60 = <b>90 บาท</b> มากกว่าขายสด 30 บาท นี่คือ<b>การแปรรูปเพิ่มมูลค่า</b><br><span class="note">แต่อย่าลืมนับแรงงานที่ใช้ทำแหนมด้วยนะคะ</span>',
+    'ลองคิดอีกนิดค่ะ ทาง ข เหลือ 150 − 60 บาท เทียบกับ 60 บาท อันไหนมากกว่าคะ', toPost, 'two');
+}
+function extraDetail(){ return ['แยกต้นทุนถูก='+sum(S.sort)+'/5','ต้นทุนแฝงถูก='+sum(S.hid)+'/4','จำนวนที่ลอง(กก.:กำไร)='+S.sell.join(','),'ราคาที่ลอง(ราคา:กำไร)='+S.prices.join(',')] }
+
+/* คิวคำตอบใช้ร่วมกับเกมบทที่ 1 (คีย์ costq) เกมไหนเปิดก่อนก็ส่งคำตอบที่ค้างให้ */
+function loadQ(){try{return JSON.parse(localStorage.getItem('costq')||'[]')}catch(e){return MEM}}
+function saveQ(q){MEM=q;try{localStorage.setItem('costq',JSON.stringify(q))}catch(e){}}
+let MEM=[];
+function queue(row){const q=loadQ();q.push(row);saveQ(q)}
+async function flush(){
+  const st=document.getElementById('st');
+  const q=loadQ();
+  if(!SHEET_URL){ if(st){st.className='fb no';st.textContent='ยังไม่ได้ตั้งค่าฟอร์ม คำตอบเก็บไว้ในเครื่องนี้ก่อน'} return }
+  const left=[];
+  for(const r of q){
+    try{ await fetch(SHEET_URL+'?'+new URLSearchParams(r),{mode:'no-cors'}); }
+    catch(e){ left.push(r) }
+  }
+  saveQ(left);
+  if(st){
+    st.className='fb '+(left.length?'no':'ok');
+    st.textContent = left.length ? '📵 ยังไม่มีอินเทอร์เน็ต คำตอบเก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อเปิดเกมอีกครั้งตอนมีเน็ต' : '✅ ส่งคำตอบเรียบร้อยแล้วค่ะ';
+  }
+}
+
+
+(p=>p?resume(p):welcome())(loadProg());
+flush().catch(()=>{});   // ส่งคำตอบที่ค้างไว้ (ถ้ามี)
+</script>
+</body>
+</html>
